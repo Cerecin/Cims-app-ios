@@ -3603,6 +3603,37 @@
   }
   // metres comptables d'una via: no compten les vies esportives (els intents sí) (els metres hi solen ser aproximats)
   function viaM(p, v) { return (+v.m > 0 && !/^esportiva/i.test(v.t || '')) ? +v.m : 0; }
+  // gràfic de metres escalats per setmana / mes / any (dins del període triat)
+  var MTG = 'm';
+  function mtgInner(r) {
+    var ev = [], first = null;
+    S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { var m = viaM(p, v); if (m && /^\d{4}-\d\d-\d\d$/.test(v.d || '') && v.d >= r.a && v.d <= r.b) { ev.push({ d: v.d, m: m }); if (!first || v.d < first) first = v.d; } }); });
+    var seg = [['w', 'Setmana'], ['m', 'Mes'], ['y', 'Any']];
+    var head = '<div class="st-h2">' + (MTG === 'w' ? 'Metres per setmana' : MTG === 'm' ? 'Metres per mes' : 'Metres per any') + '</div><div class="st-wt">' + seg.map(function (x) { return '<button data-mtg="' + x[0] + '" class="' + (x[0] === MTG ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (!ev.length) return head + '<div class="empty" style="padding:14px 4px">Cap metre en aquest període.</div>';
+    var today = ymd(new Date()), end = r.b < today ? r.b : today, lim = MTG === 'w' ? 26 : MTG === 'm' ? 24 : 99, bk = [], idx = {}, dt, i;
+    function put(key, label) { idx[key] = bk.length; bk.push({ k: key, l: label, n: 0 }); }
+    if (MTG === 'w') {
+      dt = new Date(first + 'T12:00'); dt.setDate(dt.getDate() - (dt.getDay() + 6) % 7);
+      for (; ymd(dt) <= end; dt.setDate(dt.getDate() + 7)) put(ymd(dt), dt.getDate() + '/' + (dt.getMonth() + 1));
+    } else if (MTG === 'm') {
+      for (dt = new Date(+first.slice(0, 4), +first.slice(5, 7) - 1, 1); ymd(dt) <= end; dt.setMonth(dt.getMonth() + 1)) put(ymd(dt).slice(0, 7), MES_C[dt.getMonth()] + (dt.getMonth() === 0 ? "'" + String(dt.getFullYear()).slice(2) : ''));
+    } else for (i = +first.slice(0, 4); i <= +end.slice(0, 4); i++) put(String(i), String(i));
+    ev.forEach(function (e) {
+      var k;
+      if (MTG === 'w') { var x = new Date(e.d + 'T12:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); k = ymd(x); } else k = MTG === 'm' ? e.d.slice(0, 7) : e.d.slice(0, 4);
+      if (idx[k] != null) bk[idx[k]].n += e.m;
+    });
+    var cut = bk.length > lim; if (cut) bk = bk.slice(bk.length - lim);
+    var mx = Math.max.apply(null, bk.map(function (b) { return b.n; })) || 1, tot = bk.reduce(function (a, b) { return a + b.n; }, 0), best = bk.reduce(function (a, b) { return b.n > a.n ? b : a; }, bk[0]);
+    var step = Math.ceil(bk.length / 9), vals = bk.length <= 12;
+    var chart = '<div class="st-chart">' + bk.map(function (b, j) {
+      var v = b.n >= 1000 ? (Math.round(b.n / 100) / 10) + 'k' : b.n;
+      return '<div><b>' + (b.n && (vals || b.n === mx) ? v : '') + '</b><i class="' + (b.n ? '' : 'z') + '" style="height:' + Math.max(3, b.n / mx * 78) + '%"></i><span>' + ((bk.length - 1 - j) % step === 0 ? esc(b.l) : '') + '</span></div>';
+    }).join('') + '</div>';
+    return head + chart + '<div class="lr" style="cursor:default">' + (cut ? 'Total (últimes ' + lim + (MTG === 'w' ? ' setmanes' : ' mesos') + ')' : 'Total') + '<b>' + fmtM(tot) + '</b></div>' +
+      '<div class="lr" style="cursor:default">Millor ' + (MTG === 'w' ? 'setmana' : MTG === 'm' ? 'mes' : 'any') + '<span>' + esc(best.l) + '</span><b>' + fmtM(best.n) + '</b></div>';
+  }
   function climbStatsHtml(r) {
     var E = [];
     S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { if (/^\d{4}-\d\d-\d\d$/.test(v.d || '') && v.d >= r.a && v.d <= r.b) E.push({ v: v, p: p }); }); });
@@ -3627,7 +3658,7 @@
     return '<div class="st-sec">Escalada, alpinisme i ferrades</div>' +
       '<div class="st-kp"><div class="card"><div class="v">' + nd + '</div><div class="l">jornades</div></div><div class="card"><div class="v">' + E.length + '</div><div class="l">vies / activitats</div></div>' +
       '<div class="card"><div class="v">' + (top ? esc(top.t) : '—') + '</div><div class="l">grau màxim</div></div></div>' +
-      (mTot ? '<div class="card st-list"><div class="lr">Metres escalats<b>' + fmtM(mTot) + '</b></div></div>' : '') +
+      (mTot ? '<div class="card st-list"><div class="lr">Metres escalats<b>' + fmtM(mTot) + '</b></div></div><div class="card st-list" id="mtgBox">' + mtgInner(r) + '</div>' : '') +
       (top ? '<div class="card st-list"><div class="st-h2">Via més difícil</div><div class="lr">' + esc(top.via || '—') + '<span>' + esc(top.p) + ' · ' + fmtDate(top.d) + '</span></div></div>' : '') +
       (Object.keys(yrs).length > 1 ? '<div class="card st-list"><div class="st-h2">Per any · grau màxim</div>' + yh + '</div>' : '') +
       (th ? '<div class="card st-list"><div class="st-h2">Per tipus</div>' + th + '</div>' : '');
@@ -3716,7 +3747,7 @@
     if (t.id === 'stYr' && t.value) { STP = t.value; renderStats(); }
     else if (t.id === 'stA' || t.id === 'stB') { var a = $('#stA').value, b = $('#stB').value; if (a && b) { STC = { a: a, b: b }; renderStats(); } }
   });
-  $('#v-stats').addEventListener('click', function (e) { if (e.target.closest('[data-attall]')) { attAllOpen(); return; } var wt = e.target.closest('[data-wtab],[data-wsort],[data-wall]'); if (wt) { if (wt.dataset.wtab) WTAB = wt.dataset.wtab; else if (wt.dataset.wall) WALL = !WALL; else WSORT = wt.dataset.wsort; var wb = $('#whoBox'); if (wb) wb.innerHTML = whoCard(statPeriod(STP)); return; } var wh = e.target.closest('[data-who]'); if (wh) { whoOpen(wh.dataset.who); return; } var d = e.target.closest('[data-tk]'); if (!d) return; var tk = d.dataset.tk; if (tk.slice(0, 2) === 'p:') { var pp = S.points.filter(function (x) { return x.id === tk.slice(2); })[0]; if (pp) openPoint(pp); return; } var it = itemByKey(tk); if (it) openItem(it); });
+  $('#v-stats').addEventListener('click', function (e) { var mg = e.target.closest('[data-mtg]'); if (mg) { MTG = mg.dataset.mtg; var bx = $('#mtgBox'); if (bx) bx.innerHTML = mtgInner(statPeriod(STP)); return; } if (e.target.closest('[data-attall]')) { attAllOpen(); return; } var wt = e.target.closest('[data-wtab],[data-wsort],[data-wall]'); if (wt) { if (wt.dataset.wtab) WTAB = wt.dataset.wtab; else if (wt.dataset.wall) WALL = !WALL; else WSORT = wt.dataset.wsort; var wb = $('#whoBox'); if (wb) wb.innerHTML = whoCard(statPeriod(STP)); return; } var wh = e.target.closest('[data-who]'); if (wh) { whoOpen(wh.dataset.who); return; } var d = e.target.closest('[data-tk]'); if (!d) return; var tk = d.dataset.tk; if (tk.slice(0, 2) === 'p:') { var pp = S.points.filter(function (x) { return x.id === tk.slice(2); })[0]; if (pp) openPoint(pp); return; } var it = itemByKey(tk); if (it) openItem(it); });
 
   // ---------- importar tracks ----------
   function simplify(pts, minM) {
@@ -3785,7 +3816,7 @@
     $('#layerPanel').classList.add('hidden');
     if (v === 'mapa') { if (!map) { initMap(); DIRTY.mapa = false; } else flushView('mapa'); setTimeout(function () { map.invalidateSize(); }, 50); }
     else if (v === 'stats') { DIRTY.stats = true; flushView('stats'); $('#v-stats').scrollTop = 0; }
-    else if (v === 'diari') { DIRTY.diari = true; flushView('diari'); $('#v-diari').scrollTop = 0; }
+    else if (v === 'diari') { DIA.y = null; DIA.t = 'all'; DIA.q = ''; DIRTY.diari = true; flushView('diari'); $('#v-diari').scrollTop = 0; }
     else flushView(v);
     if (v === 'resum') animateIn($('#v-resum'));
   }

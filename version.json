@@ -1,7 +1,7 @@
 {
- "v": 116,
+ "v": 117,
  "name": "01/12/2026",
- "notes": "Els metres no compten a les vies esportives (els intents sí).",
+ "notes": "Gràfics de metres per setmana, mes i any; el Diari s'obre sense filtres.",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "b9c7b033ffe9f4df739a34947fd2b21d1ca3eb1fa45592f27497858511fd769a",
-   "n": 351218
+   "s": "0ed84db84dea077689cb9594b941e10396bc6d4e2a7f1608772dea0cd2cef3a6",
+   "n": 354605
   },
   {
    "p": "app.js",
-   "s": "327a6722b6927a5b26edbcb31e6d2483f455906d07006df7bda730a00a20266c",
-   "n": 350199
+   "s": "ad939b3863a9a18660cb7c6bb5810d98e511d5d6c574beb37b5adc8fc6ba3607",
+   "n": 353590
   },
   {
    "p": "comarques.js",
