@@ -1,7 +1,7 @@
 {
- "v": 117,
+ "v": 118,
  "name": "01/12/2026",
- "notes": "Gràfics de metres per setmana, mes i any; el Diari s'obre sense filtres.",
+ "notes": "Gràfic de metres redissenyat; rècords (via més difícil i més llarga) i rànquing de metres per company.",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "0ed84db84dea077689cb9594b941e10396bc6d4e2a7f1608772dea0cd2cef3a6",
-   "n": 354605
+   "s": "85c718b5e27a8346331f9a976d97f813512f8a3bfbcad70ac2da989b13dd5cbc",
+   "n": 357726
   },
   {
    "p": "app.js",
-   "s": "ad939b3863a9a18660cb7c6bb5810d98e511d5d6c574beb37b5adc8fc6ba3607",
-   "n": 353590
+   "s": "f5183a8d89af95fc2fbdfe0e6004156c585a78dabd5e917a89fb485e436badf5",
+   "n": 356704
   },
   {
    "p": "comarques.js",

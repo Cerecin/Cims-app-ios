@@ -3470,7 +3470,7 @@
       var o = P[kk], ev = o.ev, r = { k: kk, name: o.n };
       if (tab === 'cims') { var c = ev.filter(function (e) { return e.t === 'cim'; }); if (!c.length) return; var nk = wDistinct(c, function (e) { return e.k; }), na = wDistinct(c, function (e) { return e.k + '|' + e.d; }); r.o1 = nk; r.o2 = na; r.main = wCount(nk, 'cim'); r.sub = na + (na === 1 ? ' ascensión' : ' ascensións') + ' · ' + wDaysTxt(wDays(c)); }
       else if (tab === 'alp' || tab === 'esc' || tab === 'fer') { var v = ev.filter(function (e) { return e.t === tab; }); if (!v.length) return; r.o1 = v.length; r.o2 = wDays(v); r.main = wCount(v.length, tab); r.sub = wDaysTxt(wDays(v)); }
-      else if (tab === 'met') { var mv = ev.filter(function (e) { return e.t === 'esc' && e.mt > 0; }); if (!mv.length) return; var sm = mv.reduce(function (a, e) { return a + e.mt; }, 0); r.o1 = sm; r.o2 = mv.length; r.main = fmtM(sm); r.sub = mv.length + (mv.length === 1 ? ' vía' : ' vías') + ' · ' + wDaysTxt(wDays(mv)); }
+      else if (tab === 'met') { var mv = ev.filter(function (e) { return e.mt > 0; }); if (!mv.length) return; var sm = mv.reduce(function (a, e) { return a + e.mt; }, 0); r.o1 = sm; r.o2 = mv.length; r.main = fmtM(sm); r.sub = mv.length + (mv.length === 1 ? ' vía' : ' vías') + ' · ' + wDaysTxt(wDays(mv)); }
       else if (tab === 'gen') {
         var nd0 = wDays(ev); if (!nd0) return;
         var cc = ev.filter(function (e) { return e.t === 'cim'; }), nck = wDistinct(cc, function (e) { return e.k; }), bits = [];
@@ -3500,7 +3500,7 @@
     var days = {}, yrs = {}; E.forEach(function (e) { days[e.d] = 1; yrs[e.d.slice(0, 4)] = yrs[e.d.slice(0, 4)] || {}; yrs[e.d.slice(0, 4)][e.d] = 1; });
     var ds = Object.keys(days).sort(), nd = ds.length;
     openSheet('<button class="sh-back" data-wback="1">‹ Atrás</button><h3>' + esc(E[0].p) + '</h3><div class="sub">' + nd + (nd === 1 ? ' xornada' : ' xornadas') + ' · primeira ' + fmtDate(ds[0]) + ' · última ' + fmtDate(ds[nd - 1]) + '</div>' +
-      '<div class="at-all"><div class="st-h2" style="margin-top:10px">Que fixestes</div><div class="lr" style="cursor:default"><span class="tn" style="font-size:13.5px">' + esc(wBreak(E.filter(function (e) { return !e.der; })) || '—') + '</span></div>' +
+      '<div class="at-all"><div class="st-h2" style="margin-top:10px">Que fixestes</div><div class="lr" style="cursor:default"><span class="tn" style="font-size:13.5px">' + esc(wBreak(E.filter(function (e) { return !e.der; })) || '—') + '</span></div>' + (function () { var mm = E.filter(function (e) { return e.mt > 0; }), sm = mm.reduce(function (a, e) { return a + e.mt; }, 0); return sm ? '<div class="lr" style="cursor:default"><span class="tn" style="font-size:13.5px">Metros escalados</span><small>' + fmtM(sm) + ' · ' + mm.length + (mm.length === 1 ? ' via' : ' vías') + '</small></div>' : ''; })() +
       '<div class="st-h2" style="margin-top:12px">Xornadas por ano</div>' + Object.keys(yrs).sort().reverse().map(function (y) { var n = Object.keys(yrs[y]).length; return '<div class="lr" style="cursor:default"><span class="tn">' + y + '</span><small>' + n + (n === 1 ? ' xornada' : ' xornadas') + '</small></div>'; }).join('') +
       '<div class="st-h2" style="margin-top:12px">Actividades</div>' + E.filter(function (e) { return !e.der; }).map(function (e, i) {
         return '<div class="lr at-r" data-wi="' + E.indexOf(e) + '"><span class="tn">' + esc(e.n) + (e.pl && e.pl !== e.n ? ' - ' + esc(e.pl) : '') + '</span><small>' + fmtDate(e.d) + '</small><div class="at-c">' + WL[e.t] + (e.m ? ' · ' + esc(e.m) : '') + '</div></div>';
@@ -3613,12 +3613,12 @@
     var head = '<div class="st-h2">' + (MTG === 'w' ? 'Metros por semana' : MTG === 'm' ? 'Metros por mes' : 'Metros por ano') + '</div><div class="st-wt">' + seg.map(function (x) { return '<button data-mtg="' + x[0] + '" class="' + (x[0] === MTG ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (!ev.length) return head + '<div class="empty" style="padding:14px 4px">Ningún metro neste período.</div>';
     var today = ymd(new Date()), end = r.b < today ? r.b : today, lim = MTG === 'w' ? 26 : MTG === 'm' ? 24 : 99, bk = [], idx = {}, dt, i;
-    function put(key, label) { idx[key] = bk.length; bk.push({ k: key, l: label, n: 0 }); }
+    function put(key, label, l2) { idx[key] = bk.length; bk.push({ k: key, l: label, l2: l2 || '', n: 0 }); }
     if (MTG === 'w') {
       dt = new Date(first + 'T12:00'); dt.setDate(dt.getDate() - (dt.getDay() + 6) % 7);
       for (; ymd(dt) <= end; dt.setDate(dt.getDate() + 7)) put(ymd(dt), dt.getDate() + '/' + (dt.getMonth() + 1));
     } else if (MTG === 'm') {
-      for (dt = new Date(+first.slice(0, 4), +first.slice(5, 7) - 1, 1); ymd(dt) <= end; dt.setMonth(dt.getMonth() + 1)) put(ymd(dt).slice(0, 7), MES_C[dt.getMonth()] + (dt.getMonth() === 0 ? "'" + String(dt.getFullYear()).slice(2) : ''));
+      for (dt = new Date(+first.slice(0, 4), +first.slice(5, 7) - 1, 1); ymd(dt) <= end; dt.setMonth(dt.getMonth() + 1)) put(ymd(dt).slice(0, 7), MES_C[dt.getMonth()], dt.getMonth() === 0 ? String(dt.getFullYear()) : '');
     } else for (i = +first.slice(0, 4); i <= +end.slice(0, 4); i++) put(String(i), String(i));
     ev.forEach(function (e) {
       var k;
@@ -3626,26 +3626,41 @@
       if (idx[k] != null) bk[idx[k]].n += e.m;
     });
     var cut = bk.length > lim; if (cut) bk = bk.slice(bk.length - lim);
+    if (bk.length && MTG === 'm' && !bk[0].l2) bk[0].l2 = bk[0].k.slice(0, 4);
     var mx = Math.max.apply(null, bk.map(function (b) { return b.n; })) || 1, tot = bk.reduce(function (a, b) { return a + b.n; }, 0), best = bk.reduce(function (a, b) { return b.n > a.n ? b : a; }, bk[0]);
-    var step = Math.ceil(bk.length / 9), vals = bk.length <= 12;
-    var chart = '<div class="st-chart">' + bk.map(function (b, j) {
-      var v = b.n >= 1000 ? (Math.round(b.n / 100) / 10) + 'k' : b.n;
-      return '<div><b>' + (b.n && (vals || b.n === mx) ? v : '') + '</b><i class="' + (b.n ? '' : 'z') + '" style="height:' + Math.max(3, b.n / mx * 78) + '%"></i><span>' + ((bk.length - 1 - j) % step === 0 ? esc(b.l) : '') + '</span></div>';
-    }).join('') + '</div>';
+    var nb = bk.length, SW = 30, H = 150, TP = 20, BT = 30, CH = H - TP - BT, W = nb * SW, g = '';
+    bk.forEach(function (b, j) {
+      var h = b.n ? Math.max(3, b.n / mx * CH) : 0, x = j * SW, v = String(b.n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      if (b.n) g += '<rect x="' + (x + 5) + '" y="' + (TP + CH - h) + '" width="' + (SW - 10) + '" height="' + h + '" rx="3" fill="var(--pine2,#2f5d50)"/><text x="' + (x + SW / 2) + '" y="' + (TP + CH - h - 4) + '" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">' + v + '</text>';
+      else g += '<rect x="' + (x + 5) + '" y="' + (TP + CH - 2) + '" width="' + (SW - 10) + '" height="2" rx="1" fill="currentColor" opacity=".18"/>';
+      g += '<text x="' + (x + SW / 2) + '" y="' + (TP + CH + 13) + '" text-anchor="middle" font-size="9" fill="currentColor" opacity=".62">' + esc(b.l) + '</text>';
+      if (b.l2) g += '<text x="' + (x + SW / 2) + '" y="' + (TP + CH + 24) + '" text-anchor="middle" font-size="8.5" fill="currentColor" opacity=".45">' + esc(b.l2) + '</text>';
+    });
+    g += '<line x1="0" x2="' + W + '" y1="' + (TP + CH + .5) + '" y2="' + (TP + CH + .5) + '" stroke="currentColor" opacity=".2"/>';
+    var fit = nb <= 12;
+    var chart = '<div id="mtgSc" style="overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 6px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '"' + (fit ? ' style="width:100%;height:auto;display:block"' : ' width="' + W + '" height="' + H + '" style="display:block"') + '>' + g + '</svg></div>';
     return head + chart + '<div class="lr" style="cursor:default">' + (cut ? 'Total (últimas ' + lim + (MTG === 'w' ? ' semanas' : ' meses') + ')' : 'Total') + '<b>' + fmtM(tot) + '</b></div>' +
       '<div class="lr" style="cursor:default">Mellor ' + (MTG === 'w' ? 'semana' : MTG === 'm' ? 'mes' : 'ano') + '<span>' + esc(best.l) + '</span><b>' + fmtM(best.n) + '</b></div>';
+  }
+  function mtgAfter() { var sc = $('#mtgSc'); if (sc) sc.scrollLeft = sc.scrollWidth; }
+  var MALL = false;
+  function mpplInner(r) {
+    var E = whoEvents().filter(function (e) { return e.d >= r.a && e.d <= r.b; }), all = whoRows(E, 'met'), rows = MALL ? all : all.slice(0, 10);
+    return '<div class="st-h2">Metros con cada compañeiro</div>' + (rows.length ? rows.map(function (x, i) {
+      return '<div class="lr at-r" data-who="' + esc(x.k) + '"><span class="tn"><b style="opacity:.45;font-weight:600;margin-right:6px">' + (i + 1) + '</b>' + esc(x.name) + '</span><small>' + x.main + '</small>' + (x.sub ? '<div class="at-c">' + esc(x.sub) + '</div>' : '') + '</div>';
+    }).join('') + (all.length > 10 ? '<button class="chip at-more" data-mall="1">' + (MALL ? 'Mostrar menos' : 'Mostrar todos (' + all.length + ')') + '</button>' : '') : '<div class="empty" style="padding:14px 4px">Ningún compañeiro con metros neste período.</div>');
   }
   function climbStatsHtml(r) {
     var E = [];
     S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { if (/^\d{4}-\d\d-\d\d$/.test(v.d || '') && v.d >= r.a && v.d <= r.b) E.push({ v: v, p: p }); }); });
     if (!E.length) return '';
-    var days = {}, yrs = {}, ppl = {}, tip = {}, top = null, mTot = 0;
+    var days = {}, yrs = {}, ppl = {}, tip = {}, top = null, mTot = 0, lng = null;
     E.forEach(function (x) {
       var v = x.v, y = v.d.slice(0, 4), ok = !/retirada/i.test(v.e || '') && !/intent/i.test(v.v || '');
       days[v.d] = 1;
       var Y = yrs[y] = yrs[y] || { d: {}, n: 0, g: null, m: 0 };
       Y.d[v.d] = 1; Y.n++;
-      var vm = viaM(x.p, v); if (vm) { mTot += vm; Y.m += vm; }
+      var vm = viaM(x.p, v); if (vm) { mTot += vm; Y.m += vm; if (!lng || vm > lng.m) lng = { m: vm, via: v.v, p: x.p.n, d: v.d }; }
       var g = ok ? gradeVal(v.gr) : null;
       if (g) { if (!Y.g || g.v > Y.g.v) Y.g = { v: g.v, t: g.t, via: v.v, p: x.p.n }; if (!top || g.v > top.v) top = { v: g.v, t: g.t, via: v.v, p: x.p.n, d: v.d }; }
       if (v.t) tip[v.t] = (tip[v.t] || 0) + 1;
@@ -3659,8 +3674,10 @@
     return '<div class="st-sec">Escalada, alpinismo e vías ferratas</div>' +
       '<div class="st-kp"><div class="card"><div class="v">' + nd + '</div><div class="l">xornadas</div></div><div class="card"><div class="v">' + E.length + '</div><div class="l">vías / actividades</div></div>' +
       '<div class="card"><div class="v">' + (top ? esc(top.t) : '—') + '</div><div class="l">grao máximo</div></div></div>' +
-      (mTot ? '<div class="card st-list"><div class="lr">Metros escalados<b>' + fmtM(mTot) + '</b></div></div><div class="card st-list" id="mtgBox">' + mtgInner(r) + '</div>' : '') +
-      (top ? '<div class="card st-list"><div class="st-h2">Vía máis difícil</div><div class="lr">' + esc(top.via || '—') + '<span>' + esc(top.p) + ' · ' + fmtDate(top.d) + '</span></div></div>' : '') +
+      (mTot ? '<div class="card st-list"><div class="lr">Metros escalados<b>' + fmtM(mTot) + '</b></div></div><div class="card st-list" id="mtgBox">' + mtgInner(r) + '</div><div class="card st-list" id="mpplBox">' + mpplInner(r) + '</div>' : '') +
+      (top || lng ? '<div class="card st-list"><div class="st-h2">Récords</div>' +
+        (top ? '<div class="lr at-r"><span class="tn">Vía máis difícil</span><small>' + esc(top.t) + '</small><div class="at-c">' + esc(top.via || '—') + ' · ' + esc(top.p) + ' · ' + fmtDate(top.d) + '</div></div>' : '') +
+        (lng ? '<div class="lr at-r"><span class="tn">Vía máis longa</span><small>' + fmtM(lng.m) + '</small><div class="at-c">' + esc(lng.via || '—') + ' · ' + esc(lng.p) + ' · ' + fmtDate(lng.d) + '</div></div>' : '') + '</div>' : '') +
       (Object.keys(yrs).length > 1 ? '<div class="card st-list"><div class="st-h2">Por ano · grao máximo</div>' + yh + '</div>' : '') +
       (th ? '<div class="card st-list"><div class="st-h2">Por tipo</div>' + th + '</div>' : '');
   }
@@ -3741,14 +3758,14 @@
       (lrows ? '<div class="card st-list"><div class="st-h2">Por lista</div>' + lrows + '</div>' : '') +
       whoH + topH + altH + atH +
       (det.length ? '<div class="card st-list"><div class="st-h2">Destacados</div>' + det.map(function (x) { return '<div class="lr">' + x[0] + '<span>' + x[1] + '</span></div>'; }).join('') + '</div>' : '') + climbStatsHtml(r);
-    el.innerHTML = h;
+    el.innerHTML = h; mtgAfter();
   }
   $('#v-stats').addEventListener('change', function (e) {
     var t = e.target;
     if (t.id === 'stYr' && t.value) { STP = t.value; renderStats(); }
     else if (t.id === 'stA' || t.id === 'stB') { var a = $('#stA').value, b = $('#stB').value; if (a && b) { STC = { a: a, b: b }; renderStats(); } }
   });
-  $('#v-stats').addEventListener('click', function (e) { var mg = e.target.closest('[data-mtg]'); if (mg) { MTG = mg.dataset.mtg; var bx = $('#mtgBox'); if (bx) bx.innerHTML = mtgInner(statPeriod(STP)); return; } if (e.target.closest('[data-attall]')) { attAllOpen(); return; } var wt = e.target.closest('[data-wtab],[data-wsort],[data-wall]'); if (wt) { if (wt.dataset.wtab) WTAB = wt.dataset.wtab; else if (wt.dataset.wall) WALL = !WALL; else WSORT = wt.dataset.wsort; var wb = $('#whoBox'); if (wb) wb.innerHTML = whoCard(statPeriod(STP)); return; } var wh = e.target.closest('[data-who]'); if (wh) { whoOpen(wh.dataset.who); return; } var d = e.target.closest('[data-tk]'); if (!d) return; var tk = d.dataset.tk; if (tk.slice(0, 2) === 'p:') { var pp = S.points.filter(function (x) { return x.id === tk.slice(2); })[0]; if (pp) openPoint(pp); return; } var it = itemByKey(tk); if (it) openItem(it); });
+  $('#v-stats').addEventListener('click', function (e) { var mg = e.target.closest('[data-mtg]'); if (mg) { MTG = mg.dataset.mtg; var bx = $('#mtgBox'); if (bx) { bx.innerHTML = mtgInner(statPeriod(STP)); mtgAfter(); } return; } var ma = e.target.closest('[data-mall]'); if (ma) { MALL = !MALL; var mb = $('#mpplBox'); if (mb) mb.innerHTML = mpplInner(statPeriod(STP)); return; } if (e.target.closest('[data-attall]')) { attAllOpen(); return; } var wt = e.target.closest('[data-wtab],[data-wsort],[data-wall]'); if (wt) { if (wt.dataset.wtab) WTAB = wt.dataset.wtab; else if (wt.dataset.wall) WALL = !WALL; else WSORT = wt.dataset.wsort; var wb = $('#whoBox'); if (wb) wb.innerHTML = whoCard(statPeriod(STP)); return; } var wh = e.target.closest('[data-who]'); if (wh) { whoOpen(wh.dataset.who); return; } var d = e.target.closest('[data-tk]'); if (!d) return; var tk = d.dataset.tk; if (tk.slice(0, 2) === 'p:') { var pp = S.points.filter(function (x) { return x.id === tk.slice(2); })[0]; if (pp) openPoint(pp); return; } var it = itemByKey(tk); if (it) openItem(it); });
 
   // ---------- importar tracks ----------
   function simplify(pts, minM) {
