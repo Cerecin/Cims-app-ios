@@ -1719,7 +1719,7 @@
     return '<div class="vs"><div class="vs-top"><h4>' + (p.g === 'Escalades' ? 'Vías' : 'Saídas') + (V.length ? ' · ' + V.length : '') + '</h4><button class="btn ok vs-add" data-act="vsadd">' + (p.g === 'Escalades' ? '＋ Engadir vía' : '＋ Engadir saída') + '</button></div>' + L.map(function (x) {
       var v = x[0];
       var t1 = [v.s ? esc(v.s) : '', v.v ? esc(v.v) : '', v.gr ? '<b>' + esc(v.gr) + '</b>' : ''].filter(Boolean).join(' · ') || '—';
-      var t2 = [v.t ? esc(v.t) : '', v.c ? esc(v.c) : ''].filter(Boolean).join(' · ');
+      var t2 = [v.t ? esc(v.t) : '', v.m ? esc(v.m) + ' m' : '', v.c ? esc(v.c) : ''].filter(Boolean).join(' · ');
       return '<div class="vs-i" role="button" tabindex="0" data-act="vsed" data-vi="' + x[1] + '"><div class="vs-h"><span>' + (v.d ? fmtDate(v.d) : '') + '</span><span class="vs-t">' + t1 + '</span></div>' +
         (t2 ? '<div class="vs-m">' + t2 + '</div>' : '') + (v.cm && v.cm.length ? '<div class="vs-cm">⛰ ' + v.cm.map(function (k) { return esc(nameOfKey(k)); }).join(' · ') + '</div>' : '') + (v.at && v.at.length ? '<div class="vs-at">✕ Intento: ' + v.at.map(function (k) { return esc(nameOfKey(k)); }).join(' · ') + '</div>' : '') + (v.nt ? '<div class="vs-n">' + esc(v.nt) + '</div>' : '') +
         (v.fi || []).map(function (f) { return '<div class="vs-f">★ ' + esc(f) + '</div>'; }).join('') +
@@ -1767,6 +1767,7 @@
       '<div class="field"><label>Vía ou actividade</label><input id="vV" value="' + esc(v.v || '') + '" placeholder="Nome da vía"></div>' +
       '<div class="two"><div class="field"><label>Grao</label><input id="vG" value="' + esc(v.gr || '') + '" placeholder="V+, 6a…"></div>' +
       '<div class="field"><label>Tipo</label><select id="vT">' + opt(VS_TIPUS.slice(), v.t) + '</select></div></div>' +
+      (p.g === 'Escalades' ? '<div class="field"><label>Metros <small>· non contan nas vías deportivas</small></label><input id="vM" type="number" inputmode="numeric" min="0" step="1" value="' + esc(v.m || '') + '" placeholder="Metros de la vía"></div>' : '') +
       '<div class="field"><label>Compañeiros</label><input id="vC" value="' + esc(v.c || '') + '" placeholder="Separados por comas"></div>' +
       '<div class="field"><label>Cumes desta saída <small>· contan como ascensión do cume</small></label><div id="vCm"></div><input id="vCs" type="search" autocomplete="off" placeholder="Engadir un cume: escribe o seu nome…"><div id="vCr" class="vcr"></div></div>' +
       '<div class="field"><label>Cumes intentados <small>· non se chegou ao cume</small></label><div id="vAself"></div><div id="vAt"></div><input id="vAs" type="search" autocomplete="off" placeholder="Engadir un cume intentado: escribe o nome…"><div id="vAr" class="vcr"></div></div>' +
@@ -1829,6 +1830,7 @@
       }
       if (a === 'save') {
         var r = { d: $('#vD').value.trim(), v: $('#vV').value.trim(), gr: $('#vG').value.trim(), t: $('#vT').value, c: $('#vC').value.trim(), nt: $('#vN').value.trim() };
+        if ($('#vM')) r.m = Math.max(0, Math.round(+$('#vM').value || 0)) || '';
         if (!r.d && !r.v) { toast('Pon polo menos a data ou a vía'); return; }
         var n = isNew ? {} : Object.assign({}, v), oldD = isNew ? null : v.d;
         Object.keys(r).forEach(function (k) { if (r[k]) n[k] = r[k]; else delete n[k]; });
@@ -3416,13 +3418,13 @@
   // ---- «Companys»: tot el que porta companys (ascensions, dates de punts, sortides, intents, rutes) amb data
   var WT = { cim: ['cume', 'cumes'], alp: ['saída de alpinismo', 'saídas de alpinismo'], esc: ['escalada', 'escaladas'], fer: ['ferrata', 'ferratas'], ruta: ['ruta', 'rutas'], intent: ['intento', 'intentos'] };
   var WL = { cim: 'Cume', alp: 'Alpinismo', esc: 'Escalada', fer: 'Vía ferrada', ruta: 'Ruta', intent: 'Intento' };
-  var WTABS = [['gen', 'Todo'], ['cims', 'Cumes'], ['alp', 'Alpinismo'], ['esc', 'Escaladas'], ['fer', 'Ferratas'], ['dies', 'Xornadas'], ['int', 'Intentos']];
+  var WTABS = [['gen', 'Todo'], ['cims', 'Cumes'], ['alp', 'Alpinismo'], ['esc', 'Escaladas'], ['met', 'Metros'], ['fer', 'Ferratas'], ['dies', 'Xornadas'], ['int', 'Intentos']];
   var WTAB = 'gen', WSORT = 'c', WALL = false;
   function isoD(d) { return /^\d{4}-\d\d-\d\d$/.test(d || ''); }
   // der = esdeveniment derivat (un cim pujat dins d'una sortida o ruta): compta a la llista de cims però no s'afegeix al total general
   function whoEvents() {
     var E = [], seen = {};
-    function add(who, d, t, n, k, m, der, pl) { if (!who || !isoD(d)) return; splitPeople(who).forEach(function (p) { E.push({ p: p, d: d, t: t, n: n, k: k, m: m || '', der: !!der, pl: pl || '' }); }); }
+    function add(who, d, t, n, k, m, der, pl, mt) { if (!who || !isoD(d)) return; splitPeople(who).forEach(function (p) { E.push({ p: p, d: d, t: t, n: n, k: k, m: m || '', der: !!der, pl: pl || '', mt: mt || 0 }); }); }
     function visitCat(p, v) { var t = String(v.t || '').toLowerCase(); if (p.g === 'Ferrades' || t === 'ferrata') return 'fer'; if (p.g === 'Alpinisme' || t === 'alpinisme') return 'alp'; return 'esc'; }
     Object.keys(S.done).forEach(function (k) {
       var tk = twinKeys(k), c = tk[0]; if (seen[c] || !tk.some(listOnFor)) return; seen[c] = 1;
@@ -3433,7 +3435,7 @@
       if (officialPoint(p)) return;
       if (!climbGroup(p)) { var okd = ptAscDates(p); Object.keys(p.aw || {}).filter(function (d) { return okd.indexOf(d) >= 0; }).forEach(function (d) { add(p.aw[d], d, 'cim', p.n, 'p:' + p.id, p.ac && p.ac[d]); }); }
       (p.vs || []).forEach(function (v) {
-        add(v.c, v.d, visitCat(p, v), visitCat(p, v) === 'alp' ? p.n : (v.v || p.n), 'p:' + p.id, v.nt, false, p.n);
+        add(v.c, v.d, visitCat(p, v), visitCat(p, v) === 'alp' ? p.n : (v.v || p.n), 'p:' + p.id, v.nt, false, p.n, viaM(p, v));
         (v.cm || []).forEach(function (k) { add(v.c, v.d, 'cim', nameOfKey(k), attKey(k), v.nt, true); });
         if (isOwnCim(p)) add(v.c, v.d, 'cim', p.n, 'p:' + p.id, v.nt, true);
       });
@@ -3453,6 +3455,7 @@
     });
     return out;
   }
+  function fmtM(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' m'; }
   function wCount(n, t) { return n + ' ' + WT[t][n === 1 ? 0 : 1]; }
   function wBreak(ev) { return Object.keys(WT).filter(function (t) { return ev.some(function (e) { return e.t === t && !e.der; }); }).map(function (t) { return wCount(ev.filter(function (e) { return e.t === t && !e.der; }).length, t); }).join(' · '); }
   function wDays(ev) { var o = {}; ev.forEach(function (e) { o[e.d] = 1; }); return Object.keys(o).length; }
@@ -3467,6 +3470,7 @@
       var o = P[kk], ev = o.ev, r = { k: kk, name: o.n };
       if (tab === 'cims') { var c = ev.filter(function (e) { return e.t === 'cim'; }); if (!c.length) return; var nk = wDistinct(c, function (e) { return e.k; }), na = wDistinct(c, function (e) { return e.k + '|' + e.d; }); r.o1 = nk; r.o2 = na; r.main = wCount(nk, 'cim'); r.sub = na + (na === 1 ? ' ascensión' : ' ascensións') + ' · ' + wDaysTxt(wDays(c)); }
       else if (tab === 'alp' || tab === 'esc' || tab === 'fer') { var v = ev.filter(function (e) { return e.t === tab; }); if (!v.length) return; r.o1 = v.length; r.o2 = wDays(v); r.main = wCount(v.length, tab); r.sub = wDaysTxt(wDays(v)); }
+      else if (tab === 'met') { var mv = ev.filter(function (e) { return e.t === 'esc' && e.mt > 0; }); if (!mv.length) return; var sm = mv.reduce(function (a, e) { return a + e.mt; }, 0); r.o1 = sm; r.o2 = mv.length; r.main = fmtM(sm); r.sub = mv.length + (mv.length === 1 ? ' vía' : ' vías') + ' · ' + wDaysTxt(wDays(mv)); }
       else if (tab === 'gen') {
         var nd0 = wDays(ev); if (!nd0) return;
         var cc = ev.filter(function (e) { return e.t === 'cim'; }), nck = wDistinct(cc, function (e) { return e.k; }), bits = [];
@@ -3598,29 +3602,33 @@
     });
     return best;
   }
+  // metres comptables d'una via: no compten les vies esportives (els intents sí) (els metres hi solen ser aproximats)
+  function viaM(p, v) { return (+v.m > 0 && !/^esportiva/i.test(v.t || '')) ? +v.m : 0; }
   function climbStatsHtml(r) {
     var E = [];
     S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { if (/^\d{4}-\d\d-\d\d$/.test(v.d || '') && v.d >= r.a && v.d <= r.b) E.push({ v: v, p: p }); }); });
     if (!E.length) return '';
-    var days = {}, yrs = {}, ppl = {}, tip = {}, top = null;
+    var days = {}, yrs = {}, ppl = {}, tip = {}, top = null, mTot = 0;
     E.forEach(function (x) {
       var v = x.v, y = v.d.slice(0, 4), ok = !/retirada/i.test(v.e || '') && !/intent/i.test(v.v || '');
       days[v.d] = 1;
-      var Y = yrs[y] = yrs[y] || { d: {}, n: 0, g: null };
+      var Y = yrs[y] = yrs[y] || { d: {}, n: 0, g: null, m: 0 };
       Y.d[v.d] = 1; Y.n++;
+      var vm = viaM(x.p, v); if (vm) { mTot += vm; Y.m += vm; }
       var g = ok ? gradeVal(v.gr) : null;
       if (g) { if (!Y.g || g.v > Y.g.v) Y.g = { v: g.v, t: g.t, via: v.v, p: x.p.n }; if (!top || g.v > top.v) top = { v: g.v, t: g.t, via: v.v, p: x.p.n, d: v.d }; }
       if (v.t) tip[v.t] = (tip[v.t] || 0) + 1;
       splitPeople(v.c).forEach(function (n) { ppl[n] = ppl[n] || {}; ppl[n][v.d] = 1; });
     });
     var nd = Object.keys(days).length;
-    var yh = Object.keys(yrs).sort().reverse().map(function (y) { var Y = yrs[y]; return '<div class="lr cy"><span>' + y + '</span><small>' + Object.keys(Y.d).length + ' xorn. · ' + Y.n + ' vías</small><b>' + (Y.g ? esc(Y.g.t) : '—') + '</b></div>'; }).join('');
+    var yh = Object.keys(yrs).sort().reverse().map(function (y) { var Y = yrs[y]; return '<div class="lr cy"><span>' + y + '</span><small>' + Object.keys(Y.d).length + ' xorn. · ' + Y.n + ' vías' + (Y.m ? ' · ' + fmtM(Y.m) : '') + '</small><b>' + (Y.g ? esc(Y.g.t) : '—') + '</b></div>'; }).join('');
     var ph = Object.keys(ppl).map(function (n) { return [n, Object.keys(ppl[n]).length]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8)
       .map(function (x) { return '<div class="lr">' + esc(x[0]) + '<b>' + x[1] + '</b></div>'; }).join('');
     var th = Object.keys(tip).sort(function (a, b) { return tip[b] - tip[a]; }).map(function (k) { return '<div class="lr">' + esc(k) + '<b>' + tip[k] + '</b></div>'; }).join('');
     return '<div class="st-sec">Escalada, alpinismo e vías ferratas</div>' +
       '<div class="st-kp"><div class="card"><div class="v">' + nd + '</div><div class="l">xornadas</div></div><div class="card"><div class="v">' + E.length + '</div><div class="l">vías / actividades</div></div>' +
       '<div class="card"><div class="v">' + (top ? esc(top.t) : '—') + '</div><div class="l">grao máximo</div></div></div>' +
+      (mTot ? '<div class="card st-list"><div class="lr">Metros escalados<b>' + fmtM(mTot) + '</b></div></div>' : '') +
       (top ? '<div class="card st-list"><div class="st-h2">Vía máis difícil</div><div class="lr">' + esc(top.via || '—') + '<span>' + esc(top.p) + ' · ' + fmtDate(top.d) + '</span></div></div>' : '') +
       (Object.keys(yrs).length > 1 ? '<div class="card st-list"><div class="st-h2">Por ano · grao máximo</div>' + yh + '</div>' : '') +
       (th ? '<div class="card st-list"><div class="st-h2">Por tipo</div>' + th + '</div>' : '');

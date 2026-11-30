@@ -1,7 +1,7 @@
 {
- "v": 114,
- "name": "26/10/2026",
- "notes": "Pestanyes de Companys amb l'aspecte d'abans i zona de toc més gran.",
+ "v": 116,
+ "name": "01/12/2026",
+ "notes": "Els metres no compten a les vies esportives (els intents sí).",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "83bc6ca5a9010775fe35b16387d7af6ad3324f4329204d63b37813e1621fe1f3",
-   "n": 349919
+   "s": "b9c7b033ffe9f4df739a34947fd2b21d1ca3eb1fa45592f27497858511fd769a",
+   "n": 351218
   },
   {
    "p": "app.js",
-   "s": "f2fdcd1cda9950e305622a254899d2cf93b06032bcb7af123f68fe46a596e396",
-   "n": 348903
+   "s": "327a6722b6927a5b26edbcb31e6d2483f455906d07006df7bda730a00a20266c",
+   "n": 350199
   },
   {
    "p": "comarques.js",
