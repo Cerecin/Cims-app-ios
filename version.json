@@ -1,7 +1,7 @@
 {
- "v": 127,
+ "v": 130,
  "name": "25/12/2026",
- "notes": "«Cims Wrapped», el resum de l'any, ara a la pàgina principal.",
+ "notes": "Cims Wrapped: pantalla de Montserrat i mapa d'Espanya per comunitats.",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "d5db2e31131ff53ce4d00896c8ad6ce33bd8dc116e940d2981e82ca170a49bde",
-   "n": 404112
+   "s": "70aaee9ac4d3bcb7d56b8ab70cfc056a18c2c5139ca50beac4705722245314fc",
+   "n": 426118
   },
   {
    "p": "app.js",
-   "s": "184a3df13139bd75ff1cd5a44ba081c1c4a7a3ffba038239ff07d41b7afcf045",
-   "n": 403095
+   "s": "8a4dbb4271a177acd02e804a90e55cfebea58c4287ac849e90fdbda222aad0c7",
+   "n": 424779
   },
   {
    "p": "comarques.js",

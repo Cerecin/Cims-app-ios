@@ -20,6 +20,7 @@
       '.wr-bars{display:flex;align-items:flex-end;gap:6px;margin-top:30px;height:112px}.wr-bars div{flex:1;text-align:center}.wr-bars i{display:block;border-radius:3px;background:rgba(255,255,255,.35)}.wr-bars .on i{background:#E9B872}.wr-bars span{font-size:11px;opacity:.7}' +
       '.wr-card{background:rgba(255,255,255,.1);border-radius:16px;padding:18px;margin-bottom:12px}.wr-card small{display:block;opacity:.7}.wr-card b{display:block;font-size:40px;font-weight:800}.wr-card span{font-size:16px}' +
       '.wr-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:16px}.wr-row span{opacity:.85}.wr-row small{display:block;font-size:12px;opacity:.7}.wr-row b{font-size:20px;text-align:right}' +
+      '.wr-map{display:block;width:100%;height:auto;max-height:60vh;margin-top:18px}.wr-card b.wr-date{font-size:24px}.wr-on{margin-top:22px;font-size:16px}.wr-places{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.wr-places span{background:rgba(255,255,255,.12);border-radius:12px;padding:5px 10px;font-size:13px}.wr-card span{line-height:1.5}' +
       '.wr-save{margin-top:24px;min-height:48px;border:0;border-radius:24px;background:#fff;color:#17302a;font:inherit;font-weight:700}' +
       ':root{--att:#C4443B;--attl:#FBE6E3;--attb:#F4CBC6}' +
       '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--att:#F0928A;--attl:#3C2427;--attb:#5C2F33}}' +
@@ -3941,6 +3942,124 @@
     return bk;
   }
   // ---------- «El teu any»: resum anual en pantalles ----------
+  // contorn d'Espanya (IGN, via es-atlas), simplificat: anells [lon,lat,…] en centèsimes de grau; p = península i Balears (n = comunitat de cada anell), c = Canàries
+  var WR_ES = {"p":[[-693,3821,-679,3818,-681,3811,-662,3810,-657,3802,-641,3806,-618,3794,-595,3800,-584,3817,-569,3818,-573,3809,-556,3815,-552,3821,-557,3843,-518,3866,-518,3872,-505,3873,-488,3869,-486,3862,-429,3834,-425,3840,-391,3837,-381,3842,-362,3839,-358,3845,-347,3840,-333,3848,-313,3844,-307,3848,-300,3842,-276,3853,-260,3851,-244,3827,-255,3808,-234,3803,-217,3789,-197,3787,-198,3762,-185,3745,-163,3738,-180,3723,-190,3695,-212,3673,-219,3672,-236,3684,-256,3682,-270,3668,-294,3675,-325,3675,-342,3669,-383,3675,-440,3672,-464,3651,-490,3651,-518,3642,-534,3615,-535,3615,-543,3618,-543,3607,-561,3601,-591,3618,-603,3618,-631,3654,-623,3646,-617,3652,-623,3650,-624,3659,-639,3663,-644,3674,-636,3678,-651,3697,-692,3718,-741,3718,-752,3757,-742,3775,-728,3788,-726,3798,-710,3804,-700,3802,-693,3821],[-205,4115,-215,4118,-216,4136,-210,4145,-204,4139,-194,4141,-199,4160,-179,4170,-185,4179,-186,4197,-185,4201,-156,4191,-138,4194,-130,4204,-140,4213,-142,4222,-127,4256,-87,4276,-82,4290,-73,4292,-57,4278,-31,4285,-16,4280,-6,4270,18,4274,30,4267,36,4272,66,4269,77,4261,69,4249,77,4232,66,4202,56,4193,61,4187,33,4168,35,4160,43,4160,45,4154,34,4148,36,4123,20,4112,28,4102,24,4088,28,4082,17,4073,4,4069,-20,4078,-24,4069,-38,4066,-29,4061,-27,4047,-35,4044,-28,4037,-38,4026,-54,4025,-61,4007,-83,3998,-80,3988,-89,3985,-92,3996,-114,3997,-116,4001,-107,4006,-124,4011,-130,4020,-135,4013,-145,4015,-144,4020,-154,4019,-169,4031,-171,4028,-170,4032,-181,4040,-169,4049,-168,4059,-154,4060,-154,4082,-161,4093,-195,4117,-205,4115],[-703,4355,-624,4359,-611,4355,-584,4366,-569,4355,-541,4355,-522,4347,-451,4339,-454,4327,-461,4330,-473,4326,-473,4319,-484,4318,-490,4324,-508,4318,-510,4310,-538,4309,-549,4302,-569,4306,-580,4296,-608,4308,-623,4301,-636,4306,-648,4299,-643,4294,-649,4292,-682,4292,-695,4303,-696,4299,-700,4302,-682,4314,-688,4319,-696,4313,-697,4320,-718,4338,-703,4355],[141,3889,141,3883,125,3886,122,3896,131,3897,129,3902,136,3907,159,3910,158,3899,141,3889],[139,3864,138,3872,144,3876,158,3868,139,3864],[260,3955,250,3946,245,3954,239,3952,236,3961,277,3985,303,3994,321,3996,308,3989,320,3989,312,3983,315,3977,325,3973,335,3979,348,3972,325,3939,307,3927,296,3936,279,3936,273,3953,260,3955],[416,3986,396,3994,382,3992,379,4002,417,4006,431,3988,427,3981,416,3986],[-484,4318,-473,4319,-473,4326,-461,4330,-454,4327,-451,4339,-422,4340,-381,4350,-377,4347,-382,4341,-360,4351,-343,4346,-347,4340,-315,4335,-316,4330,-345,4324,-342,4313,-365,4318,-376,4309,-385,4308,-399,4293,-383,4293,-391,4286,-383,4287,-382,4280,-398,4276,-400,4283,-408,4276,-419,4282,-413,4286,-422,4286,-424,4295,-446,4306,-474,4303,-485,4313,-484,4318],[-699,4197,-696,4203,-703,4207,-689,4221,-679,4222,-674,4230,-673,4236,-684,4241,-684,4250,-707,4251,-702,4265,-705,4270,-687,4279,-682,4292,-649,4292,-643,4294,-648,4299,-636,4306,-623,4301,-608,4308,-580,4296,-569,4306,-549,4302,-538,4309,-510,4310,-508,4318,-490,4324,-484,4318,-485,4313,-474,4303,-446,4306,-424,4295,-422,4286,-413,4286,-419,4282,-408,4276,-400,4283,-398,4276,-382,4280,-383,4287,-391,4286,-383,4293,-399,4293,-385,4308,-376,4309,-365,4318,-342,4313,-325,4320,-314,4317,-318,4302,-298,4294,-309,4290,-322,4295,-328,4288,-324,4284,-311,4288,-315,4276,-305,4276,-286,4264,-308,4264,-307,4259,-313,4254,-307,4253,-305,4244,-305,4237,-310,4242,-306,4236,-311,4235,-313,4220,-303,4209,-293,4209,-288,4201,-273,4213,-275,4201,-258,4200,-251,4211,-232,4214,-227,4209,-213,4210,-216,4207,-210,4196,-198,4192,-186,4197,-185,4179,-179,4170,-199,4160,-194,4141,-204,4139,-210,4145,-216,4136,-215,4118,-205,4115,-206,4107,-213,4112,-242,4106,-254,4116,-260,4115,-259,4123,-282,4126,-291,4133,-306,4127,-321,4130,-354,4117,-391,4096,-398,4078,-407,4079,-417,4068,-416,4062,-429,4063,-433,4041,-441,4041,-446,4032,-455,4034,-458,4022,-480,4028,-501,4011,-502,4016,-520,4008,-534,4012,-534,4026,-553,4019,-569,4029,-579,4029,-580,4035,-594,4028,-610,4036,-607,4040,-620,4048,-654,4035,-659,4027,-686,4027,-678,4036,-685,4045,-680,4051,-685,4057,-679,4066,-680,4085,-693,4103,-681,4104,-665,4125,-650,4127,-639,4138,-632,4139,-619,4157,-630,4166,-655,4169,-652,4187,-657,4188,-659,4197,-670,4193,-681,4199,-682,4195,-699,4197],[-286,4274,-284,4280,-256,4276,-261,4270,-252,4265,-277,4267,-286,4274],[-505,3873,-497,3876,-491,3889,-485,3888,-484,3893,-492,3896,-496,3906,-483,3905,-487,3910,-481,3920,-465,3917,-476,3932,-467,3942,-491,3938,-520,3959,-514,3971,-517,3980,-531,3976,-529,3987,-541,3988,-534,4012,-520,4008,-502,4016,-501,4011,-480,4028,-458,4022,-445,4023,-438,4032,-430,4022,-418,4029,-367,4014,-361,4011,-362,4005,-387,3993,-381,3989,-351,4005,-306,4009,-310,4027,-320,4025,-313,4040,-320,4044,-320,4051,-330,4054,-338,4068,-347,4069,-345,4076,-350,4079,-339,4100,-354,4117,-321,4130,-306,4127,-291,4133,-282,4126,-259,4123,-260,4115,-254,4116,-242,4106,-213,4112,-206,4107,-205,4115,-195,4117,-161,4093,-154,4082,-154,4060,-168,4059,-169,4049,-181,4040,-170,4032,-171,4028,-169,4031,-154,4019,-144,4020,-145,4015,-138,4002,-116,4001,-114,3997,-121,3995,-126,3970,-142,3965,-152,3946,-145,3936,-116,3931,-126,3905,-115,3893,-96,3894,-92,3889,-96,3877,-91,3870,-103,3866,-118,3875,-140,3869,-150,3853,-148,3838,-159,3831,-174,3838,-190,3830,-205,3831,-221,3820,-234,3803,-255,3808,-244,3827,-260,3851,-276,3853,-300,3842,-307,3848,-313,3844,-333,3848,-347,3840,-358,3845,-362,3839,-381,3842,-391,3837,-425,3840,-429,3834,-486,3862,-488,3869,-505,3873],[52,4052,17,4073,28,4082,24,4088,28,4102,20,4112,36,4123,34,4148,45,4154,43,4160,35,4160,33,4168,61,4187,56,4193,66,4202,77,4232,69,4249,77,4261,66,4269,66,4284,71,4286,111,4277,117,4271,136,4272,144,4260,145,4244,173,4250,193,4245,202,4235,226,4244,254,4233,267,4234,268,4241,295,4248,316,4243,320,4234,331,4232,328,4225,317,4226,311,4221,323,4195,304,4178,227,4146,214,4130,98,4104,70,4080,87,4070,68,4056,59,4058,74,4064,60,4062,52,4052],[-76,3785,-102,3808,-97,3829,-109,3837,-101,3850,-103,3866,-91,3870,-96,3877,-92,3889,-96,3894,-115,3893,-126,3905,-116,3931,-145,3936,-152,3946,-142,3965,-126,3970,-121,3995,-114,3997,-92,3996,-89,3985,-80,3988,-83,3998,-61,4007,-54,4025,-38,4026,-28,4037,-35,4044,-27,4047,-29,4061,-38,4066,-24,4069,-20,4078,4,4069,17,4073,52,4052,15,4008,5,4004,-32,3950,-33,3941,-18,3903,-2,3888,20,3880,23,3873,-3,3862,-10,3852,-38,3844,-40,3835,-51,3833,-51,3820,-61,3818,-65,3799,-76,3785],[-145,4015,-135,4013,-130,4020,-124,4011,-107,4006,-116,4001,-138,4002,-145,4015],[-693,3821,-709,3817,-732,3848,-724,3862,-726,3872,-703,3888,-696,3905,-703,3912,-714,3911,-713,3917,-724,3921,-723,3928,-732,3938,-729,3946,-750,3959,-753,3967,-701,3967,-687,4000,-703,4018,-686,4027,-659,4027,-654,4035,-620,4048,-607,4040,-610,4036,-594,4028,-580,4035,-579,4029,-569,4029,-553,4019,-534,4026,-534,4012,-541,3988,-529,3987,-531,3976,-517,3980,-514,3971,-520,3959,-491,3938,-467,3942,-476,3932,-465,3917,-481,3920,-487,3910,-483,3905,-496,3906,-492,3896,-484,3893,-485,3888,-491,3889,-497,3876,-505,3873,-518,3872,-518,3866,-557,3843,-552,3821,-556,3815,-573,3809,-569,3818,-584,3817,-595,3800,-618,3794,-641,3806,-657,3802,-662,3810,-681,3811,-679,3818,-693,3821],[-703,4355,-718,4338,-697,4320,-696,4313,-688,4319,-682,4314,-700,4302,-696,4299,-695,4303,-682,4292,-687,4279,-705,4270,-702,4265,-707,4251,-684,4250,-684,4241,-673,4236,-674,4230,-679,4222,-689,4221,-703,4207,-696,4203,-699,4197,-718,4198,-720,4188,-743,4181,-745,4186,-762,4183,-759,4188,-771,4191,-787,4185,-789,4193,-813,4181,-822,4191,-809,4205,-818,4207,-820,4215,-833,4208,-863,4205,-887,4187,-890,4211,-882,4212,-882,4219,-861,4230,-863,4235,-869,4228,-886,4227,-882,4228,-883,4234,-866,4243,-884,4238,-894,4246,-886,4250,-887,4245,-882,4245,-883,4258,-872,4268,-879,4264,-884,4268,-886,4261,-890,4264,-904,4252,-908,4260,-891,4282,-907,4279,-908,4274,-915,4280,-911,4282,-913,4291,-923,4294,-927,4288,-930,4292,-926,4309,-916,4313,-921,4316,-894,4323,-899,4327,-891,4332,-855,4331,-841,4339,-835,4335,-831,4340,-821,4333,-818,4342,-832,4345,-815,4351,-834,4346,-833,4356,-805,4365,-806,4371,-790,4377,-785,4372,-788,4366,-769,4379,-770,4374,-764,4375,-761,4367,-753,4374,-736,4367,-726,4356,-703,4355],[-354,4117,-339,4100,-350,4079,-345,4076,-347,4069,-338,4068,-330,4054,-320,4051,-320,4044,-313,4040,-320,4025,-310,4027,-306,4009,-351,4005,-381,3989,-387,3993,-362,4005,-361,4011,-367,4014,-418,4029,-430,4022,-438,4032,-445,4023,-458,4022,-455,4034,-446,4032,-441,4041,-433,4041,-429,4063,-416,4062,-417,4068,-407,4079,-398,4078,-391,4096,-354,4117],[-163,3738,-185,3745,-198,3762,-197,3787,-217,3789,-234,3803,-221,3820,-205,3831,-190,3830,-174,3838,-159,3831,-148,3838,-150,3853,-140,3869,-118,3875,-103,3866,-101,3850,-109,3837,-97,3829,-102,3808,-76,3785,-75,3779,-80,3781,-86,3772,-73,3764,-74,3778,-70,3763,-73,3760,-92,3755,-107,3758,-111,3754,-132,3756,-148,3743,-163,3738],[-242,4249,-240,4260,-245,4257,-250,4262,-229,4265,-232,4272,-227,4275,-224,4292,-204,4298,-201,4307,-190,4313,-190,4321,-173,4329,-138,4325,-147,4309,-144,4305,-135,4303,-135,4309,-127,4312,-131,4307,-125,4304,-94,4295,-75,4297,-73,4292,-82,4290,-87,4276,-127,4256,-142,4222,-140,4213,-130,4204,-138,4194,-156,4191,-185,4201,-190,4203,-189,4209,-168,4219,-201,4237,-209,4235,-210,4242,-242,4249],[-342,4313,-345,4324,-316,4330,-315,4335,-302,4333,-304,4337,-295,4344,-275,4346,-236,4330,-213,4329,-179,4339,-173,4329,-190,4321,-190,4313,-201,4307,-204,4298,-224,4292,-227,4275,-232,4272,-229,4265,-250,4262,-245,4257,-240,4260,-242,4249,-265,4248,-271,4252,-268,4259,-276,4262,-282,4255,-286,4264,-305,4276,-315,4276,-311,4288,-324,4284,-328,4288,-322,4295,-309,4290,-298,4294,-318,4302,-314,4317,-325,4320,-342,4313],[-286,4264,-282,4255,-276,4262,-268,4259,-271,4252,-265,4248,-242,4249,-210,4242,-209,4235,-201,4237,-168,4219,-189,4209,-190,4203,-185,4201,-186,4197,-198,4192,-210,4196,-216,4207,-213,4210,-227,4209,-232,4214,-251,4211,-258,4200,-275,4201,-273,4213,-288,4201,-293,4209,-303,4209,-313,4220,-311,4235,-306,4236,-310,4242,-305,4237,-305,4244,-307,4253,-313,4254,-307,4259,-308,4264,-286,4264]],"c":[[-1796,2769,-1799,2764,-1815,2770,-1815,2776,-1804,2776,-1792,2785,-1788,2781,-1796,2769],[-1789,2855,-1801,2878,-1792,2886,-1778,2884,-1772,2874,-1783,2846,-1789,2855],[-1719,2803,-1727,2803,-1735,2810,-1732,2820,-1712,2815,-1710,2809,-1719,2803],[-1673,2807,-1692,2836,-1660,2839,-1633,2858,-1613,2858,-1614,2852,-1636,2838,-1642,2815,-1655,2803,-1668,2800,-1673,2807],[-1539,2803,-1539,2786,-1557,2774,-1567,2775,-1583,2791,-1582,2801,-1571,2809,-1571,2817,-1547,2813,-1540,2817,-1539,2803],[-1436,2805,-1450,2810,-1422,2822,-1402,2872,-1387,2875,-1383,2855,-1393,2824,-1422,2816,-1436,2805],[-1361,2894,-1379,2884,-1388,2886,-1383,2899,-1366,2912,-1354,2912,-1347,2924,-1342,2920,-1346,2902,-1361,2894]],"n":["Andalusia","Aragó","Astúries","Illes Balears","Illes Balears","Illes Balears","Illes Balears","Cantàbria","Castella i Lleó","Castella i Lleó","Castella - la Manxa","Catalunya","País Valencià","País Valencià","Extremadura","Galícia","Madrid","Múrcia","Navarra","País Basc","La Rioja"]};
+  function wrLL(c) {
+    var i, k, x, ll;
+    for (i = 0; i < c.keys.length; i++) {
+      k = c.keys[i]; x = null;
+      if (k[0] === 'f') x = fById[k.slice(2)];
+      else if (k[0] === 'u') x = U.filter(function (u) { return 'u:' + u.id === k; })[0];
+      else if (k[0] === 'a') x = AL.filter(function (a) { return 'a:' + a.id === k; })[0];
+      else if (k[0] === 's') { var so = SOS.filter(function (y) { return 's:' + y.id === k; })[0]; ll = so && sosLL(so); if (ll) return ll; }
+      else x = ptById(k.slice(2));
+      if (x && x.la != null) return { la: x.la, lo: x.lo };
+    }
+    return null;
+  }
+  function wrInCat(la, lo) {
+    var C = window.COMARQUES || [], j, p, r;
+    for (j = 0; j < C.length; j++) {
+      var polys = C[j][1] === 'Polygon' ? [C[j][2]] : C[j][2];
+      for (p = 0; p < polys.length; p++) {
+        r = polys[p][0];
+        var ins = false, i, m;
+        for (i = 0, m = r.length - 1; i < r.length; m = i++) {
+          if (Math.abs(r[i][0] - lo) < .02 && Math.abs(r[i][1] - la) < .015) return true; // a tocar de la ratlla
+          if ((r[i][1] > la) !== (r[m][1] > la) && lo < (r[m][0] - r[i][0]) * (la - r[i][1]) / (r[m][1] - r[i][1]) + r[i][0]) ins = !ins;
+        }
+        if (ins) return true;
+      }
+    }
+    return false;
+  }
+  // comunitat on cau un cim; '' = fora d'Espanya
+  function wrRegion(q) {
+    if (wrInCat(q.la, q.lo)) return 'Catalunya';
+    if (wrInCan(q)) return 'Canàries';
+    var x = q.lo * 100, y = q.la * 100, j, r, i, m, near = '', best = 9; // 9 = uns 3 km de marge a la ratlla
+    for (j = 0; j < WR_ES.p.length; j++) {
+      r = WR_ES.p[j];
+      var ins = false;
+      for (i = 0, m = r.length - 2; i < r.length; m = i, i += 2) {
+        var d = (r[i] - x) * (r[i] - x) + (r[i + 1] - y) * (r[i + 1] - y);
+        if (d < best) { best = d; near = WR_ES.n[j]; }
+        if ((r[i + 1] > y) !== (r[m + 1] > y) && x < (r[m] - r[i]) * (y - r[i + 1]) / (r[m + 1] - r[i + 1]) + r[i]) ins = !ins;
+      }
+      if (ins) return WR_ES.n[j];
+    }
+    return near;
+  }
+  // el massís de Montserrat
+  function wrMont(q) { return !!q && q.la > 41.555 && q.la < 41.66 && q.lo > 1.74 && q.lo < 1.89; }
+  function wrPlaceLL(p) { if (p.la != null) return { la: p.la, lo: p.lo }; return p.hk ? wrLL({ keys: [p.hk] }) : null; }
+  function wrDot(x, y, r) { return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="#E9B872" stroke="#13261f" stroke-width="' + (r / 4) + '"/>'; }
+  function wrMapCat(pts) {
+    if (!comMap) buildComMap();
+    var C = window.COMARQUES || []; if (!C.length) return '';
+    var k = Math.cos(41.7 * Math.PI / 180), mnX = 1e9, mxX = -1e9, mnY = 1e9;
+    C.forEach(function (g) { (g[1] === 'Polygon' ? [g[2]] : g[2]).forEach(function (poly) { poly[0].forEach(function (p) { var x = p[0] * k, y = -p[1]; if (x < mnX) mnX = x; if (x > mxX) mxX = x; if (y < mnY) mnY = y; }); }); });
+    var sc = comMap.W / (mxX - mnX);
+    var dots = pts.map(function (q) { var x = (q.lo * k - mnX) * sc, y = (-q.la - mnY) * sc; return x > -20 && x < comMap.W + 20 && y > -60 && y < comMap.H + 20 ? wrDot(x, y, 13) : ''; }).join('');
+    return '<svg class="wr-map" viewBox="-20 -60 ' + (comMap.W + 40) + ' ' + (comMap.H + 80) + '">' + comMap.paths.map(function (p) { return '<path d="' + p.d + '" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" stroke-width="2"/>'; }).join('') + dots + '</svg>';
+  }
+  function wrInEsBox(q) { return q.lo > -9.6 && q.lo < 4.6 && q.la > 35.8 && q.la < 44; }
+  function wrInCan(q) { return q.lo > -18.3 && q.lo < -13.2 && q.la > 27.5 && q.la < 29.5; }
+  function wrMapEs(pts) {
+    var k = Math.cos(40 * Math.PI / 180), W = 1000, sc = W / (14.2 * k), H = Math.round(8.2 * sc);
+    var px = function (lo) { return (lo + 9.6) * k * sc; }, py = function (la) { return (44 - la) * sc; };
+    function path(rings, fx, fy) { return rings.map(function (r) { var d = '', i; for (i = 0; i < r.length; i += 2) d += (i ? 'L' : 'M') + fx(r[i] / 100).toFixed(1) + ',' + fy(r[i + 1] / 100).toFixed(1); return '<path d="' + d + 'Z" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.4)" stroke-width="2"/>'; }).join(''); }
+    var out = path(WR_ES.p, px, py) + pts.filter(wrInEsBox).map(function (q) { return wrDot(px(q.lo), py(q.la), 11); }).join('');
+    var can = pts.filter(wrInCan), HT = H;
+    if (can.length) { // les Canàries, en un requadre a sota
+      var cx = function (lo) { return (lo + 18.3) * k * sc; }, cy = function (la) { return H + 20 + (29.5 - la) * sc; };
+      HT = H + 20 + Math.round(2 * sc);
+      out += path(WR_ES.c, cx, cy) + can.map(function (q) { return wrDot(cx(q.lo), cy(q.la), 11); }).join('');
+    }
+    return '<svg class="wr-map" viewBox="-15 -15 ' + (W + 30) + ' ' + (HT + 30) + '">' + out + '</svg>';
+  }
+  function wrNames(L, max) { return L.slice(0, max).map(esc).join('<br>') + (L.length > max ? '<br>i ' + (L.length - max) + ' més' : ''); }
+  function wrNewList(t, L, tot) {
+    return '<div class="wr-card"><small>' + t + '</small><b>+' + L.length + '</b>' + (L.length ? '<span>' + wrNames(L, 5) + '</span>' : '') + '<small style="margin-top:8px">' + tot + '</small></div>';
+  }
+  function wrOuting(t, o) { return '<div class="wr-card"><small>' + t + '</small><b class="wr-date">' + fmtDate(o.d) + '</b><span>' + wrNames(o.names, 4) + '</span></div>'; }
+  function wrExtra(R, cims, vies, a, b) {
+    var inY = cims.filter(function (c) { return c.ds.some(function (d) { return d >= a && d <= b; }); });
+    R.pts = []; inY.forEach(function (c) { var q = wrLL(c); if (q) R.pts.push(q); });
+    R.cat = R.pts.filter(function (q) { return wrInCat(q.la, q.lo); }).length;
+    function nous(l) { return cims.filter(function (c) { return c.ds[0] >= a && c.ds[0] <= b && c.keys.some(function (k) { return k[0] === l; }); }).map(function (c) { return c.n; }); }
+    R.feec = lsOn('feec') ? { nous: nous('f'), tot: F.filter(function (f) { return isDone('f:' + f.id); }).length, ess: F.filter(function (f) { return f.e && isDone('f:' + f.id); }).length } : null;
+    R.uiaa = (lsOn('uiaa') || lsOn('cat')) ? { nous: nous('u'), tot: U.filter(function (u) { return (u.k === 'P' || u.k === 'S') && isDone('u:' + u.id); }).length, all: N_P + N_S } : null;
+    var days = {}, cm = [], places = [], n = {}, nv = 0, nf = 0, m = 0, hard = null;
+    inY.forEach(function (c) { if (wrMont(wrLL(c))) { cm.push(c.n); c.ds.forEach(function (d) { if (d >= a && d <= b) days[d] = 1; }); } });
+    vies.forEach(function (x) {
+      var v = x.v, g = x.p.g; if (v.d < a || v.d > b || !wrMont(wrPlaceLL(x.p))) return;
+      days[v.d] = 1;
+      if (g !== 'Escalades' && g !== 'Ferrades' && g !== 'Alpinisme') return;
+      if (!n[x.p.n]) { n[x.p.n] = 0; places.push(x.p.n); }
+      n[x.p.n]++; if (g === 'Ferrades') nf++; else nv++;
+      m += viaM(x.p, v);
+      var ok = !/retirada/i.test(v.e || '') && !/intent/i.test(v.v || ''), gv = ok ? gradeVal(v.gr) : null;
+      if (gv && (!hard || gv.v > hard.g)) hard = { g: gv.v, t: gv.t, via: v.v || x.p.n };
+    });
+    places.sort(function (x, y) { return n[y] - n[x]; });
+    R.mont = Object.keys(days).length ? { dies: Object.keys(days).length, cims: cm, vies: nv, fer: nf, m: m, hard: hard, places: places.map(function (p) { return { n: p, c: n[p] }; }) } : null;
+    var reg = {}, abroad = 0;
+    R.pts.forEach(function (q) { var g = wrRegion(q); if (g) reg[g] = (reg[g] || 0) + 1; else abroad++; });
+    R.reg = Object.keys(reg).sort(function (x, y) { return reg[y] - reg[x]; }).map(function (g) { return { n: g, c: reg[g] }; });
+    R.abroad = abroad; R.noll = inY.length - R.pts.length;
+    var ds = Object.keys(R.days).sort();
+    function outing(d) {
+      var names = [];
+      function put(n) { if (n && names.indexOf(n) < 0) names.push(n); }
+      inY.forEach(function (c) { if (c.ds.indexOf(d) >= 0) put(c.n); });
+      vies.forEach(function (x) { if (x.v.d === d) put(x.v.v ? x.v.v + ' · ' + x.p.n : x.p.n); });
+      S.routes.forEach(function (r) { if (r.d === d) put(r.n); });
+      return { d: d, names: names };
+    }
+    R.first = ds.length ? outing(ds[0]) : null;
+    R.last = ds.length > 1 ? outing(ds[ds.length - 1]) : null;
+  }
   function wrData(y) {
     return withIncl(function () {
       var cy = new Date().getFullYear(), tod = ymd(new Date()), a = y + '-01-01', b = y + '-12-31';
@@ -3972,6 +4091,7 @@
         if (c.h && (!R.high || c.h > R.high.h)) R.high = { n: c.n, h: c.h };
         if (n > 1 && (!R.rep || n > R.rep.t)) R.rep = { n: c.n, t: n };
       });
+      wrExtra(R, cims, vies, a, b);
       var E = whoEventsCalc().filter(function (e) { return e.d >= a && e.d <= b; });
       R.who = whoRows(E, 'gen').slice(0, 3); R.whoM = whoRows(E, 'met').slice(0, 3);
       // comparació: l'any en curs, contra el mateix període de l'any anterior
@@ -3986,7 +4106,7 @@
   function wrDiff(now, was) { var d = now - was; return (d > 0 ? '+' : d < 0 ? '−' : '±') + wrNum(Math.abs(d)); }
   function wrSlides(R) {
     var L = [];
-    L.push('<div class="wr-kick">🎉 Cims Wrapped</div><div class="wr-title">El teu ' + R.y + '</div><div class="wr-lab">' + (R.cur ? 'El que portes d\'any' : 'Un any sencer') + ' · toca per continuar</div>');
+    L.push('<div class="wr-kick">🎉 Cims Wrapped</div><div class="wr-title">El teu ' + R.y + '</div><div class="wr-lab">' + (R.cur ? 'El que portes d\'any' : 'Un any sencer') + '</div>');
     if (R.cims) L.push('<div class="wr-kick">Has pujat</div>' + wrBig(R.cims, R.cims === 1 ? 'cim' : 'cims') + '<div class="wr-sub">' + R.nous + ' per primera vegada</div>');
     var mx = Math.max.apply(null, R.months) || 1;
     if (R.dies) L.push('<div class="wr-kick">Has sortit</div>' + wrBig(R.dies, R.dies === 1 ? 'dia' : 'dies') + '<div class="wr-bars">' + R.months.map(function (n, i) { return '<div class="' + (i === R.best ? 'on' : '') + '"><i style="height:' + Math.max(2, n / mx * 90) + 'px"></i><span>' + MES_I[i] + '</span></div>'; }).join('') + '</div><div class="wr-sub">El teu mes: ' + MES_L[R.best] + '</div>');
@@ -3994,6 +4114,16 @@
     if (R.hard || R.long) L.push('<div class="wr-kick">Les teves vies</div>' + (R.hard ? '<div class="wr-card"><small>La més difícil</small><b>' + esc(R.hard.t) + '</b><span>' + esc(R.hard.via) + (R.hard.p !== R.hard.via ? ' · ' + esc(R.hard.p) : '') + '</span></div>' : '') + (R.long ? '<div class="wr-card"><small>La més llarga</small><b>' + wrNum(R.long.m) + ' m</b><span>' + esc(R.long.via) + (R.long.p !== R.long.via ? ' · ' + esc(R.long.p) : '') + '</span></div>' : ''));
     if (R.who.length) L.push('<div class="wr-kick">La teva cordada</div>' + R.who.map(function (x, i) { return wrRow((i + 1) + '. ' + esc(x.name), x.main); }).join('') + (R.whoM.length ? '<div class="wr-kick" style="margin-top:26px">Amb més metres</div>' + R.whoM.map(function (x, i) { return wrRow((i + 1) + '. ' + esc(x.name), x.main); }).join('') : ''));
     if (R.high || R.rep) L.push('<div class="wr-kick">Els teus cims</div>' + (R.high ? '<div class="wr-card"><small>El més alt</small><b>' + fmtAlt(R.high.h) + '</b><span>' + esc(R.high.n) + '</span></div>' : '') + (R.rep ? '<div class="wr-card"><small>El que més has repetit</small><b>×' + R.rep.t + '</b><span>' + esc(R.rep.n) + '</span></div>' : ''));
+    if (R.feec || R.uiaa) if ((R.feec && R.feec.nous.length) || (R.uiaa && R.uiaa.nous.length)) L.push('<div class="wr-kick">Nous a les llistes</div>' + (R.feec ? wrNewList('100 Cims', R.feec.nous, 'En portes ' + R.feec.tot + ' · ' + R.feec.ess + ' essencials') : '') + (R.uiaa ? wrNewList('3000', R.uiaa.nous, 'En portes ' + R.uiaa.tot + ' de ' + R.uiaa.all) : ''));
+    var M = R.mont;
+    if (M) L.push('<div class="wr-kick">Montserrat</div>' + wrBig(M.dies, M.dies === 1 ? 'dia' : 'dies') +
+      '<div style="margin-top:18px">' + (M.vies ? wrRow('Vies', M.vies) : '') + (M.fer ? wrRow('Ferrades', M.fer) : '') + (M.m ? wrRow('Metres escalats', wrNum(M.m)) : '') + (M.hard ? wrRow('La més difícil', esc(M.hard.t), esc(M.hard.via)) : '') + (M.cims.length ? wrRow('Cims', M.cims.length, M.cims.filter(function (c) { return !M.places.some(function (p) { return p.n === c; }); }).map(esc).join(' · ')) : '') + '</div>' +
+      (M.places.length ? '<div class="wr-lab wr-on">On has escalat</div><div class="wr-places">' + M.places.map(function (p) { return '<span>' + esc(p.n) + (p.c > 1 ? ' <b>×' + p.c + '</b>' : '') + '</span>'; }).join('') + '</div>' : ''));
+    var mc = R.cat ? wrMapCat(R.pts) : '';
+    if (mc) L.push('<div class="wr-kick">El teu mapa</div><div class="wr-lab">Catalunya</div>' + mc + '<div class="wr-sub">' + R.cat + (R.cat === 1 ? ' cim a Catalunya' : ' cims a Catalunya') + '</div>');
+    if (R.pts.length > R.cat) L.push('<div class="wr-kick">I més enllà</div><div class="wr-lab">Espanya</div>' + wrMapEs(R.pts) + '<div style="margin-top:12px">' +
+      R.reg.map(function (g) { return wrRow(g.n, g.c); }).join('') + (R.abroad ? wrRow('Fora d\'Espanya', R.abroad) : '') + (R.noll ? wrRow('Sense ubicació', R.noll) : '') + '</div>');
+    if (R.first) L.push('<div class="wr-kick">Sortides</div>' + wrOuting('La primera de l\'any', R.first) + (R.last ? wrOuting(R.cur ? 'La més recent' : 'L\'última de l\'any', R.last) : ''));
     var P = R.prev;
     if (P) L.push('<div class="wr-kick">Comparat amb ' + (R.y - 1) + '</div>' + wrRow('Cims', wrDiff(R.cims, P.cims), P.cims + ' → ' + R.cims) + wrRow('Dies', wrDiff(R.dies, P.dies), P.dies + ' → ' + R.dies) + (R.m || P.m ? wrRow('Metres escalats', wrDiff(R.m, P.m), wrNum(P.m) + ' → ' + wrNum(R.m)) : '') + (R.cur ? '<div class="wr-sub">Fins al mateix dia de ' + (R.y - 1) + '</div>' : ''));
     L.push('<div class="wr-kick">Resum</div><div class="wr-title">' + R.y + '</div>' + wrSummary(R).map(function (x) { return wrRow(x[0], esc(x[1])); }).join('') + '<button class="wr-save" data-wrsave="1">Desar la imatge</button>');
@@ -4046,7 +4176,7 @@
   }
   function wrYear() { return /^y\d{4}$/.test(STP) ? +STP.slice(1) : new Date().getFullYear(); }
   function wrCard(y) {
-    return '<button class="card wr-entry" data-wrap="' + y + '"><em aria-hidden="true">🎉</em><span><b>Cims Wrapped</b><small>El teu ' + y + ', pantalla a pantalla</small></span><i>›</i></button>';
+    return '<button class="card wr-entry" data-wrap="' + y + '"><em aria-hidden="true">🎉</em><span><b>Cims Wrapped</b><small>El teu ' + y + '</small></span><i>›</i></button>';
   }
   // a la pàgina principal: l'any en curs; al gener encara el que acaba de tancar
   function wrMain() { var d = new Date(); return d.getMonth() ? d.getFullYear() : d.getFullYear() - 1; }
