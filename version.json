@@ -1,7 +1,7 @@
 {
- "v": 125,
+ "v": 126,
  "name": "25/12/2026",
- "notes": "Al mapa, els teus punts només surten si marques el seu grup a «Els meus punts».",
+ "notes": "Nou: «El teu 2026», el resum de l'any, a Estadístiques.",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "8cd80a41c07b0d55b938612d3f6c058a5c1feacb4a9848a185e3827a22e7afc0",
-   "n": 391833
+   "s": "c09c6e1c6bfe21892fa01723227cc8d12b6bee320395b7a802bae803bc2897be",
+   "n": 403626
   },
   {
    "p": "app.js",
-   "s": "686eb85b92bdf4c672b7441f502e5d6f30759d04b322bf5d4527cc0aa26326c3",
-   "n": 390818
+   "s": "23a376bee35d686c4ac5e6f5e6b5ee5042146443315f2d0a5461c771e647b819",
+   "n": 402612
   },
   {
    "p": "comarques.js",
