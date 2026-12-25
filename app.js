@@ -798,6 +798,7 @@
       if (!r.z) delete r.z;
       if (isNew) { r.id = uid(); r.d = ''; r.f = null; r.cl = 1; S.points.unshift(r); p = r; } else { Object.assign(p, r); if (!r.z) delete p.z; }
       holdsOf('p:' + p.id).forEach(holdSync);
+      if (isNew) { newPts[p.id] = 1; drawMap(); }
       save(); refreshAll(); openPoint(p); toast(isNew ? 'Punt afegit' : 'Punt desat');
     };
   }
@@ -2293,14 +2294,13 @@
       }
       if (b.dataset.act === 'vsmap') {
         var ll = visitLL(p, p.vs[+b.dataset.vi]); if (!ll) return;
-        var g = p.g || 'Altres';
-        if (mapOpts.pg !== 'all') { mapOpts.pg = mapOpts.pg || {}; mapOpts.pg[g] = true; saveMapOpts(); }
+        newPts[p.id] = 1; // només aquest punt, sense marcar tot el grup
         closeSheet(); retSet(); showView('mapa');
         setTimeout(function () { if (typeof drawMap === 'function') drawMap(); map.setView([ll.la, ll.lo], 15); }, 80);
       }
       if (b.dataset.act === 'ren') renameInline(p, openPoint);
       if (b.dataset.act === 'cat') catSheet(p.n, p.g, false, function (g) { if (noMove(p, g)) { toast('Un cim no es pot moure aquí: surt sol a les activitats amb què l\'has pujat'); return; } p.g = g; save(); refreshAll(); renderPoints(); openPoint(p); toast('Mogut a ' + g); });
-      if (b.dataset.act === 'map') { closeSheet(); retSet(); showView('mapa'); setTimeout(function () { map.setView([p.la, p.lo], 15); }, 60); }
+      if (b.dataset.act === 'map') { newPts[p.id] = 1; closeSheet(); retSet(); showView('mapa'); setTimeout(function () { drawMap(); map.setView([p.la, p.lo], 15); }, 60); }
       if (b.dataset.act === 'del' && confirm(delTxt(p))) { unlinkPoint(p); S.points = S.points.filter(function (x) { return x !== p; }); save(); refreshAll(); closeSheet(); toast('Punt esborrat'); }
     };
   }
@@ -2423,7 +2423,7 @@
   }
 
   // ---------- MAPA ----------
-  var map = null, layers = {}, base = {}, meMarker = null, mapOpts = { base: 'topo', feec: 'tots', uiaa: 'tots', alps: 'tots', sos: 'tots', points: false, pg: {}, routes: true };
+  var map = null, layers = {}, base = {}, meMarker = null, newPts = {}, mapOpts = { base: 'topo', feec: 'tots', uiaa: 'tots', alps: 'tots', sos: 'tots', points: false, pg: {}, routes: true };
   try { var mo = JSON.parse(localStorage.getItem('cimsMapOpts')); if (mo) { ['feec', 'uiaa', 'alps', 'sos', 'points', 'routes'].forEach(function (k) { if (k in mo) mapOpts[k] = mo[k]; }); if (mo.pg) mapOpts.pg = mo.pg; else if (mo.points) mapOpts.pg = 'all'; } } catch (e) { }
   function saveMapOpts() { try { localStorage.setItem('cimsMapOpts', JSON.stringify({ feec: mapOpts.feec, uiaa: mapOpts.uiaa, alps: mapOpts.alps, sos: mapOpts.sos, points: mapOpts.points, pg: mapOpts.pg, routes: mapOpts.routes })); } catch (e) { } }
   // Punts propis al mapa: es mostren per grup (Escalades, Ferrades, Alpinisme…), cada un per separat
@@ -2517,13 +2517,12 @@
         .bindPopup('<div class="pop-n">' + esc(f.n) + '</div><div class="pop-m">' + fmtAlt(f.h) + ' · ' + (f.e ? 'Essencial' : 'No essencial') + (d ? ' · ✓ Fet' : w ? ' · ★ Vull fer' : '') + '</div><button class="pop-b" data-k="f:' + f.id + '">Detall</button>')
         .addTo(layers.feec);
     });
-    var triOn = lsOn('feec') && (mapOpts.feec === 'tots' || mapOpts.feec === 'fets');
+    // els punts propis només surten si el seu grup està marcat a «Els meus punts» (o si s'acaben d'afegir o d'obrir amb «Veure al mapa»)
     S.points.forEach(function (p) {
       if (p.la == null) return;
       var ncim = p.tp === 'cim' && !climbGroup(p), ngot = ncim && isOwnCim(p), nta = ncim && !ngot && attCount('p:' + p.id);
-      if (ncim && !ngot && !nta) { if (!(pgOn(p.g || 'Altres') || (lsOn('feec') && mapOpts.feec === 'tots'))) return; }
       var tri = ngot || (p.cc && climbGroup(p) && !(p.ck && p.ck.length)), tai = nta || isOwnAtt(p);
-      if (!(pgOn(p.g || 'Altres') || ((tri || tai) && triOn) || ncim && !tri && !tai)) return;
+      if (!(pgOn(p.g || 'Altres') || newPts[p.id])) return;
       var pop = '<div class="pop-n">' + esc(p.n) + '</div><div class="pop-m">' + esc(p.g || '') + (p.h ? ' · ' + fmtAlt(p.h) : '') + (tri ? ' · Cim fet' : '') + (tai ? ' · Intent a cim' : '') + '</div><button class="pop-b" data-p="' + esc(p.id) + '">Detall</button>' + (officialPoint(p) || p.hk ? '' : ' <button class="pop-b pop-del" data-dp="' + esc(p.id) + '">Esborra</button>');
       if (tai) { L.circleMarker([p.la, p.lo], { radius: 7, color: '#fff', weight: 1.5, fillColor: '#C4443B', fillOpacity: .95 }).bindPopup(pop).addTo(layers.points); return; }
       if (tri) { L.circleMarker([p.la, p.lo], { radius: 7, color: '#fff', weight: 1.5, fillColor: '#2F7A4B', fillOpacity: .95 }).bindPopup(pop).addTo(layers.points); return; }

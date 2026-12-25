@@ -1,7 +1,7 @@
 {
- "v": 124,
+ "v": 125,
  "name": "25/12/2026",
- "notes": "A Punts, «Passar a cims» converteix els punts d'escalada antics. I ja pots treure noms dels companys proposats.",
+ "notes": "Al mapa, els teus punts només surten si marques el seu grup a «Els meus punts».",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "28bdc3310ae75ac02c1411539872b6d84af738dceee29b2cf99cc5a3d948806e",
-   "n": 391903
+   "s": "8cd80a41c07b0d55b938612d3f6c058a5c1feacb4a9848a185e3827a22e7afc0",
+   "n": 391833
   },
   {
    "p": "app.js",
-   "s": "8c67fe2b3a27b2a1cedd077d0a5951b81012d113daaf9a4ef679e09fccb03688",
-   "n": 390888
+   "s": "686eb85b92bdf4c672b7441f502e5d6f30759d04b322bf5d4527cc0aa26326c3",
+   "n": 390818
   },
   {
    "p": "comarques.js",
