@@ -9,7 +9,7 @@
   (function () {
     var st = document.createElement('style'); st.id = 'cimsXtra';
     st.textContent = '.wr-entry{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;margin-bottom:10px;padding:14px 16px;border:0;font:inherit;color:#fff;background:linear-gradient(135deg,#2f5d50,#17302a)}' +
-      '.wr-entry b{display:block;font-size:18px}.wr-entry small{opacity:.75}.wr-entry i{font-style:normal;font-size:22px}' +
+      '.wr-entry b{display:block;font-size:18px}.wr-entry small{opacity:.75}.wr-entry i{font-style:normal;font-size:22px}.wr-entry em{font-style:normal;font-size:28px;margin-right:12px}.wr-entry span{flex:1}' +
       '#wrp{position:fixed;inset:0;z-index:5000;background:linear-gradient(160deg,#2f5d50,#13261f);color:#fff;overflow-y:auto;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}' +
       '#wrp .wr-top{display:flex;gap:4px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0}#wrp .wr-top i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22)}#wrp .wr-top i.on{background:#fff}' +
       '#wrp .wr-x{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 22px);width:44px;height:44px;border:0;background:none;color:#fff;font-size:20px}' +
@@ -1125,7 +1125,7 @@
         return '<li data-rk="' + esc(r[1]) + '"><span>' + esc(nameOfKey(r[1])) + (na > 1 ? ' <small style="color:var(--mute)">×' + na + '</small>' : '') + '</span><span style="color:var(--mute)">' + fmtDate(r[0]) + '</span></li>';
       }).join('') + '</ul></div>';
     }
-    $('#v-resum').innerHTML = h;
+    $('#v-resum').innerHTML = wrCard(wrMain()) + h;
     if (view === 'resum') animateIn($('#v-resum'));
   }
   // ---------- RESUM: llistes que s'obren en tocar una casella ----------
@@ -1281,6 +1281,7 @@
       return;
     }
     if (e.target.closest('[data-rsorder]')) { orderSheet(); return; }
+    var wc = e.target.closest('[data-wrap]'); if (wc) { wrOpen(+wc.dataset.wrap); return; }
     var rd = e.target.closest('[data-rsd]'); if (rd) { rsdOpen(rd.dataset.rsd); return; }
     var ck = e.target.closest('[data-ckey]');
     if (ck) { var itc = itemByKey(ck.dataset.ckey); if (itc) openItem(itc); return; }
@@ -3985,7 +3986,7 @@
   function wrDiff(now, was) { var d = now - was; return (d > 0 ? '+' : d < 0 ? '−' : '±') + wrNum(Math.abs(d)); }
   function wrSlides(R) {
     var L = [];
-    L.push('<div class="wr-kick">Cims</div><div class="wr-title">El teu ' + R.y + '</div><div class="wr-lab">' + (R.cur ? 'El que portes d\'any' : 'Un any sencer') + ' · toca per continuar</div>');
+    L.push('<div class="wr-kick">🎉 Cims Wrapped</div><div class="wr-title">El teu ' + R.y + '</div><div class="wr-lab">' + (R.cur ? 'El que portes d\'any' : 'Un any sencer') + ' · toca per continuar</div>');
     if (R.cims) L.push('<div class="wr-kick">Has pujat</div>' + wrBig(R.cims, R.cims === 1 ? 'cim' : 'cims') + '<div class="wr-sub">' + R.nous + ' per primera vegada</div>');
     var mx = Math.max.apply(null, R.months) || 1;
     if (R.dies) L.push('<div class="wr-kick">Has sortit</div>' + wrBig(R.dies, R.dies === 1 ? 'dia' : 'dies') + '<div class="wr-bars">' + R.months.map(function (n, i) { return '<div class="' + (i === R.best ? 'on' : '') + '"><i style="height:' + Math.max(2, n / mx * 90) + 'px"></i><span>' + MES_I[i] + '</span></div>'; }).join('') + '</div><div class="wr-sub">El teu mes: ' + MES_L[R.best] + '</div>');
@@ -4013,7 +4014,7 @@
     g.addColorStop(0, '#2f5d50'); g.addColorStop(1, '#13261f'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.moveTo(0, H); x.lineTo(330, H - 330); x.lineTo(500, H - 180); x.lineTo(760, H - 430); x.lineTo(W, H - 150); x.lineTo(W, H); x.fill();
     function txt(t, px, py, size, weight, color, max, al) { x.font = weight + ' ' + size + 'px system-ui, sans-serif'; while (max && size > 20 && x.measureText(t).width > max) { size -= 2; x.font = weight + ' ' + size + 'px system-ui, sans-serif'; } x.fillStyle = color; x.textAlign = al || 'left'; x.fillText(t, px, py); }
-    txt('CIMS', 90, 130, 34, '700', '#E9B872');
+    txt('CIMS WRAPPED', 90, 130, 34, '700', '#E9B872');
     txt('El meu ' + R.y, 90, 245, 100, '800', '#fff', 900);
     var rows = wrSummary(R), y = 390;
     rows.forEach(function (r) {
@@ -4044,6 +4045,11 @@
     draw();
   }
   function wrYear() { return /^y\d{4}$/.test(STP) ? +STP.slice(1) : new Date().getFullYear(); }
+  function wrCard(y) {
+    return '<button class="card wr-entry" data-wrap="' + y + '"><em aria-hidden="true">🎉</em><span><b>Cims Wrapped</b><small>El teu ' + y + ', pantalla a pantalla</small></span><i>›</i></button>';
+  }
+  // a la pàgina principal: l'any en curs; al gener encara el que acaba de tancar
+  function wrMain() { var d = new Date(); return d.getMonth() ? d.getFullYear() : d.getFullYear() - 1; }
   function statsEntry() {
     var D = statCims(), r = statPeriod('ytd'), c = statCount(D.cims, r.a, r.b);
     return '<button class="card st-entry" data-gostats="1"><span class="st-e-i"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/></svg></span><span class="st-e-b"><span class="st-e-t">Estadístiques</span><span class="st-e-s"><b>' + c.n + '</b> cims aquest any · per mes, per any…</span></span><span class="st-e-c">›</span></button>';
@@ -4213,7 +4219,7 @@
       var c = ofL(cims, x[0]), q = statCount(c, r.a, r.b), on = STL === x[0];
       return '<div class="card" data-stl="' + x[0] + '" role="button" style="cursor:pointer' + (on ? ';box-shadow:inset 0 0 0 2px var(--pine)' : '') + '"><div class="v">' + (r.kind === 'all' ? c.length + ofL(D.und, x[0]).length : q.n) + '</div><div class="l">' + x[1] + (r.kind === 'all' ? '' : '<br>(' + q.nous + (q.nous === 1 ? ' nou' : ' nous') + ')') + (on ? ' ✓' : ' ›') + '</div></div>';
     }).join('');
-    var h = '<button class="st-back" data-statsback="1">‹ Enrere</button><button class="card wr-entry" data-wrap="' + wrYear() + '"><span><b>El teu ' + wrYear() + '</b><small>El resum de l’any, pantalla a pantalla</small></span><i>›</i></button><div class="st-pe">' + chips.slice(0, 3).map(function (c) { return '<button class="' + (c[0] === STP ? 'on' : '') + '" data-stp="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') +
+    var h = '<button class="st-back" data-statsback="1">‹ Enrere</button>' + wrCard(wrYear()) + '<div class="st-pe">' + chips.slice(0, 3).map(function (c) { return '<button class="' + (c[0] === STP ? 'on' : '') + '" data-stp="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') +
       '<select class="st-yr' + (/^y\d{4}$/.test(STP) ? ' on' : '') + '" id="stYr" aria-label="Any"><option value=""' + (/^y\d{4}$/.test(STP) ? '' : ' selected') + ' disabled>Any ▾</option>' + ys.map(function (y) { return '<option value="y' + y + '"' + (STP === 'y' + y ? ' selected' : '') + '>' + y + (y === cy - 1 ? ' (passat)' : '') + '</option>'; }).join('') + '</select>' +
       chips.slice(3).map(function (c) { return '<button class="' + (c[0] === STP ? 'on' : '') + '" data-stp="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
       (STP === 'custom' ? '<div class="st-cu"><label>Des de<input type="date" id="stA" value="' + esc(r.a) + '"></label><label>Fins a<input type="date" id="stB" value="' + esc(r.b) + '"></label></div>' : '') +

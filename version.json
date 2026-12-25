@@ -1,7 +1,7 @@
 {
- "v": 126,
+ "v": 127,
  "name": "25/12/2026",
- "notes": "Nou: «El teu 2026», el resum de l'any, a Estadístiques.",
+ "notes": "«Cims Wrapped», el resum de l'any, ara a la pàgina principal.",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "c09c6e1c6bfe21892fa01723227cc8d12b6bee320395b7a802bae803bc2897be",
-   "n": 403626
+   "s": "d5db2e31131ff53ce4d00896c8ad6ce33bd8dc116e940d2981e82ca170a49bde",
+   "n": 404112
   },
   {
    "p": "app.js",
-   "s": "23a376bee35d686c4ac5e6f5e6b5ee5042146443315f2d0a5461c771e647b819",
-   "n": 402612
+   "s": "184a3df13139bd75ff1cd5a44ba081c1c4a7a3ffba038239ff07d41b7afcf045",
+   "n": 403095
   },
   {
    "p": "comarques.js",
