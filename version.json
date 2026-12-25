@@ -1,7 +1,7 @@
 {
- "v": 118,
- "name": "01/12/2026",
- "notes": "Gràfic de metres redissenyat; rècords (via més difícil i més llarga) i rànquing de metres per company.",
+ "v": 122,
+ "name": "25/12/2026",
+ "notes": "Els cims d'Astúries, Galícia i Internacionals també compten a Estadístiques.",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "85c718b5e27a8346331f9a976d97f813512f8a3bfbcad70ac2da989b13dd5cbc",
-   "n": 357726
+   "s": "8f23523d3c147bfc9348f05a4aa69bbd6260cb19d2a84581b4c6db1f628c75b7",
+   "n": 385906
   },
   {
    "p": "app.js",
-   "s": "f5183a8d89af95fc2fbdfe0e6004156c585a78dabd5e917a89fb485e436badf5",
-   "n": 356704
+   "s": "8d18862a56cf6ce6da356afe5063c445a9bd2c3caffdf7aee5c4fc3846462530",
+   "n": 384887
   },
   {
    "p": "comarques.js",

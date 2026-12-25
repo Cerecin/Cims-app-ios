@@ -88,8 +88,20 @@
   function $(s, el) { return (el || document).querySelector(s); }
   function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’´`]/g, "'"); }
-  function fmtAlt(h) { return h == null || h === '' ? '' : (h % 1 ? (Math.round(h * 10) / 10).toLocaleString('ca-ES', { minimumFractionDigits: 1 }) : Math.round(h).toLocaleString('ca-ES')) + ' m'; }
+  // norm, fmtAlt i collator: es criden milers de vegades per pantalla amb els mateixos valors; el resultat es recorda
+  var NORM_C = new Map(), ALT_C = new Map();
+  function norm(s) {
+    s = String(s || ''); var r = NORM_C.get(s);
+    if (r === undefined) { if (NORM_C.size > 8000) NORM_C.clear(); r = s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’´`]/g, "'"); NORM_C.set(s, r); }
+    return r;
+  }
+  var NF1 = new Intl.NumberFormat('ca-ES', { minimumFractionDigits: 1 }), NF0 = new Intl.NumberFormat('ca-ES');
+  function fmtAlt(h) {
+    if (h == null || h === '') return '';
+    var r = ALT_C.get(h);
+    if (r === undefined) { if (ALT_C.size > 4000) ALT_C.clear(); r = (h % 1 ? NF1.format(Math.round(h * 10) / 10) : NF0.format(Math.round(h))) + ' m'; ALT_C.set(h, r); }
+    return r;
+  }
   function fmtDate(d) { if (!d) return ''; var p = d.split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
   function today() { var t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); return t.toISOString().slice(0, 10); }
   function pct(x) { return Math.round(x * 100) + '%'; }
@@ -277,6 +289,7 @@
   // el càlcul es fa a l'instant (migrate/twins) però escriure a disc s'ajorna uns ms perquè el toc no es quedi encallat
   function save() {
     migrate(S); syncTwins(); pruneWant();
+    S.points.forEach(function (p) { if (p.hk && p.hk[0] === 'p') { var o = ptById(p.hk.slice(2)); if (o && o.n !== p.n) p.n = o.n; } });
     if (saveT != null) clearTimeout(saveT);
     saveT = setTimeout(flushSave, 180);
   }
@@ -334,7 +347,10 @@
       : '<button class="an-add" data-act="tnote" data-ti="' + i + '" data-tf="' + f + '">' + ATF[f][1] + '</button>';
   }
   function attRow(x, i, k) {
-    var lv = x.vid && visitOf(x.vid), go = (k || '').slice(0, 2) === 'p:' ? 'pgovs' : 'gotovs';
+    var lv = x.vid && visitOf(x.vid);
+    if (lv && lv.p.hk) return '<div class="asc-w att-w"><div class="asc"><span class="asc-n att-n">✕</span><input type="date" data-ti="' + i + '" value="' + esc(x.d || '') + '" disabled title="A data vén da vía"></div>' + holdRows(lv.p, x.d || '', 'at') +
+      '<small class="att-l">Compañeiros</small><div class="asc-note" data-tni="' + i + '" data-tf="c">' + (lv.v.c ? '<div class="an-view an-ro"><span class="an-t">' + esc(lv.v.c) + '</span><span class="an-ed">da vía</span></div>' : attNoteView(x.c, i, 'c')) + '</div>' + (x.m ? '<small class="att-l">Que pasou</small><div class="asc-note" data-tni="' + i + '" data-tf="m">' + attNoteView(x.m, i, 'm') + '</div>' : '') + '</div>';
+    var go = (k || '').slice(0, 2) === 'p:' ? 'pgovs' : 'gotovs';
     return '<div class="asc-w att-w"><div class="asc"><span class="asc-n att-n">✕</span><input type="date" data-ti="' + i + '" value="' + esc(x.d || '') + '"' + (lv ? ' disabled title="A data vén da saída"' : '') + '><span class="asc-sp"></span>' +
       '<button class="asc-del" data-act="tdel" data-ti="' + i + '" aria-label="Borrar o intento">×</button></div>' +
       (lv ? '<button class="asc-via" data-act="' + go + '" data-pid="' + esc(lv.p.id) + '">↳ ' + esc([lv.v.v, lv.p.n].filter(function (z, j, ar) { return z && ar.indexOf(z) === j; }).join(' · ')) + (lv.v.gr ? ' · ' + esc(lv.v.gr) : '') + ' <small>Ver a saída ›</small></button>' : '') +
@@ -343,7 +359,8 @@
       (lv ? '' : '<button class="lnk-s" data-act="t2a" data-ti="' + i + '">Foi unha ascensión: pasala a ascensións</button>') + '</div>';
   }
   // botons «Afegir una ascensió» (verd) i «Afegir un intent» (vermell), un al costat de l'altre
-  function ascBtns(ascAct) {
+  function ascBtns(ascAct, k) {
+    if (k) return '<div class="asc-btns"><button class="btn asc-add asc-add-ok" data-act="ascnew" data-k="' + esc(k) + '">+ Engadir unha ascensión</button><button class="btn asc-add asc-add-att" data-act="attnew" data-k="' + esc(k) + '">+ Engadir un intento</button></div>';
     return '<div class="asc-btns">' + (ascAct ? '<button class="btn asc-add asc-add-ok" data-act="' + ascAct + '">+ Engadir unha ascensión</button>' : '') + '<button class="btn asc-add asc-add-att" data-act="tadd">+ Engadir un intento</button></div>';
   }
   // bloc d'ascensions + intents d'un cim de llista
@@ -351,7 +368,7 @@
     var AT = attGet(k), rows = [];
     if (done) A.forEach(function (x, i) { rows.push({ d: x.d || '', k: 0, html: ascRow(x, i) }); });
     AT.forEach(function (x, i) { rows.push({ d: x.d || '', k: 1, html: attRow(x, i, k) }); });
-    return '<div class="field">' + ascBtns('aadd') + (rows.length ? '<label style="margin-top:12px">' + ascLabel(done ? A.length : 0, AT.length, done) + '</label><div class="asc-list">' + mixRows(rows) + '</div>' : '') + '</div>';
+    return '<div class="field">' + ascBtns('', k) + (rows.length ? '<label style="margin-top:12px">' + ascLabel(done ? A.length : 0, AT.length, done) + '</label><div class="asc-list">' + mixRows(rows) + '</div>' : '') + '</div>';
   }
   // ascensions i intents barrejats, per data: les més noves a dalt i les més velles a baix (sense data al final; a igualtat, primer les ascensions)
   function mixRows(rows) {
@@ -478,7 +495,7 @@
     (oldCm || []).forEach(function (k) { if (nw.indexOf(k) < 0) unlinkAsc(k, v.id); });
     nw.forEach(function (k) { linkAsc(k, p, v); });
   }
-  function unlinkPoint(p) { var pk = 'p:' + p.id; S.points.forEach(function (q) { (q.vs || []).forEach(function (v) { if (v.cm && v.cm.indexOf(pk) >= 0) { v.cm = v.cm.filter(function (c) { return c !== pk; }); if (!v.cm.length) delete v.cm; } }); }); (p.vs || []).forEach(function (v) { (v.cm || []).forEach(function (k) { unlinkAsc(k, v.id); }); }); }
+  function unlinkPoint(p) { if (p.hk) { p.vs = []; holdLink(p); return; } var pk = 'p:' + p.id; holdsOf(pk).forEach(function (h) { h.vs = []; holdLink(h); }); S.points.forEach(function (q) { (q.vs || []).forEach(function (v) { if (v.cm && v.cm.indexOf(pk) >= 0) { v.cm = v.cm.filter(function (c) { return c !== pk; }); if (!v.cm.length) delete v.cm; } }); }); (p.vs || []).forEach(function (v) { (v.cm || []).forEach(function (k) { unlinkAsc(k, v.id); }); }); }
   // si s'esborra una ascensió enllaçada des del cim, el cim surt també de la sortida
   function dropFromVisits(k, list) {
     var tk = twinKeys(k);
@@ -488,9 +505,240 @@
       r.v.cm = r.v.cm.filter(function (c) { return tk.indexOf(c) < 0; }); if (!r.v.cm.length) delete r.v.cm;
     });
   }
+  // ---------- v0.120: «què és» el lloc (cim, paret…) separat de «com hi vas pujar» ----------
+  // p.tp = 'cim' | 'paret' | 'altre' als punts nous. Les vies d'un cim (de llista o propi) es desen en un punt intern per activitat
+  // (p.hk = clau del cim, p.g = Escalades / Alpinisme / Ferrades), que a Punts es veu com el cim i n'obre la fitxa.
+  // Les ascensions i els intents es dedueixen sempre d'aquestes vies: diverses vies el mateix dia = una sola ascensió.
+  var WAYS = [['peu', 'A pé'], ['esc', 'Escalada'], ['alp', 'Alpinismo'], ['fer', 'Vía ferrata']], WAY_G = { esc: 'Escalades', alp: 'Alpinisme', fer: 'Ferrades' };
+  var ESC_T = ['Via llarga', 'Esportiva / escola', 'Cresta', 'Bloc', 'Altres'];
+  function ptById(id) { return S.points.filter(function (x) { return x.id === id; })[0] || null; }
+  function holdsOf(k) { var c = attKey(k); return S.points.filter(function (p) { return p.hk === c; }); }
+  function holdVs(k, f) { return holdsOf(k).reduce(function (t, p) { return t + (p.vs || []).filter(function (v) { return !f || (v[f] && v[f].length); }).length; }, 0); }
+  function nVies(n) { return n + (n === 1 ? ' vía' : ' vías'); }
+  function openCim(k) { if (k.slice(0, 2) === 'p:') { var p = ptById(k.slice(2)); if (p) openPoint(p); return; } var it = itemByKey(k); if (it) openItem(it); }
+  function isoS(d) { return /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : ''; }
+  // una sortida «representant» per dia; la que ja hi estava enllaçada té preferència
+  function dayReps(V, linked) {
+    var R = [], by = {};
+    V.slice().sort(function (a, b) { return (linked[b.id] ? 1 : 0) - (linked[a.id] ? 1 : 0); }).forEach(function (v) { var d = isoS(v.d); if (d && by[d]) return; if (d) by[d] = 1; R.push(v); });
+    return R;
+  }
+  function relinkDays(a, p, V, onDrop) {
+    var mine = a.filter(function (x) { return x.vid && x.pid === p.id; }), linked = {}; mine.forEach(function (x) { linked[x.vid] = 1; });
+    var R = dayReps(V, linked), byId = {}; R.forEach(function (v) { byId[v.id] = v; });
+    mine.forEach(function (x) {
+      if (byId[x.vid]) return;
+      var alt = R.filter(function (v) { return x.d && isoS(v.d) === x.d && !linked[v.id]; })[0];
+      if (alt) { linked[alt.id] = 1; x.vid = alt.id; } else onDrop(x);
+    });
+    return R;
+  }
+  // ascensions del cim k que vénen de les sortides del punt p
+  function relinkAsc(p, k) {
+    if (k.slice(0, 2) === 'p:') return;
+    var tk = twinKeys(k), kk = tk.filter(function (x) { return S.done[x]; })[0] || tk[0], rec = S.done[kk], a = rec ? ascList(rec).map(function (x) { return Object.assign({}, x); }) : [];
+    var V = (p.vs || []).filter(function (v) { return v.id && (v.cm || []).some(function (c) { return tk.indexOf(c) >= 0; }); });
+    var R = relinkDays(a, p, V, function (x) { if (x.lk) x._x = 1; else { delete x.vid; delete x.pid; } });
+    a = a.filter(function (x) { return !x._x; });
+    R.forEach(function (v) {
+      var d = isoS(v.d), m = a.filter(function (x) { return x.vid === v.id; })[0];
+      if (m) { m.d = d; return; }
+      m = a.filter(function (x) { return !x.vid && d && x.d === d; })[0] || a.filter(function (x) { return !x.vid && !x.d; })[0];
+      if (m) { m.vid = v.id; m.pid = p.id; if (d) m.d = d; } else a.push({ d: d, s: 'via', pid: p.id, vid: v.id, lk: 1 });
+    });
+    if (!a.length) { if (rec) tk.forEach(function (x) { delete S.done[x]; }); return; }
+    if (!rec) rec = S.done[kk] = { d: '' };
+    rec.a = sortAsc(a); syncFirst(rec);
+  }
+  function relinkAtt(p, k) {
+    var L = attGet(k).map(function (x) { return Object.assign({}, x); }), was = JSON.stringify(L);
+    var V = (p.vs || []).filter(function (v) { return v.id && (v.at || []).some(function (c) { return attKey(c) === attKey(k); }); });
+    var R = relinkDays(L, p, V, function (x) { x._x = 1; });
+    L = L.filter(function (x) { return !x._x; });
+    R.forEach(function (v) {
+      var d = isoS(v.d), m = L.filter(function (x) { return x.vid === v.id; })[0] || L.filter(function (x) { return !x.vid && d && x.d === d; })[0];
+      if (m) { m.vid = v.id; m.pid = p.id; m.d = d; } else { m = { d: d, pid: p.id, vid: v.id }; if (v.c) m.c = v.c; L.push(m); }
+    });
+    if (JSON.stringify(L) !== was) attPut(k, L);
+  }
+  // nom, coordenades i dates del punt intern: sempre les del cim i les seves vies
+  function holdSync(p) {
+    var k = p.hk, own = k.slice(0, 2) === 'p:' && ptById(k.slice(2)), ll = cimLL(k), inf = own || cimInfo(k) || sosInfo(k), o = !own && itemByKey(k);
+    p.n = own ? own.n : nameOfKey(k); if (inf && inf.h != null) p.h = inf.h;
+    if (ll) { p.la = ll.la; p.lo = ll.lo; }
+    var z = own ? own.z : o ? (o.kind === 'feec' ? o.ref.c : o.kind === 'uiaa' ? zl(o.ref.z) : o.kind === 'sostre' ? o.ref.com : o.ref.z) : ''; if (z) p.z = z; else delete p.z;
+    var V = p.vs || []; V.sort(function (x, y) { return (x.d || '') < (y.d || '') ? -1 : (x.d || '') > (y.d || '') ? 1 : 0; });
+    var ds = V.map(function (v) { return isoS(v.d); }).filter(function (d, i, a) { return d && a.indexOf(d) === i; });
+    p.d = ds[0] || ''; if (ds.length > 1) p.ds = ds; else delete p.ds;
+    if (V.some(function (v) { return v.cm && v.cm.length; })) p.ck = [k]; else delete p.ck;
+  }
+  function holdLink(p) { relinkAsc(p, p.hk); relinkAtt(p, p.hk); holdSync(p); if (!(p.vs || []).length) S.points = S.points.filter(function (x) { return x !== p; }); }
+  function holdFor(k, g) {
+    var c = attKey(k), p = S.points.filter(function (x) { return x.hk === c && x.g === g; })[0];
+    if (!p) { p = { id: uid(), g: g, hk: c, n: nameOfKey(c), h: null, la: null, lo: null, d: '', nt: '', f: null, vs: [] }; S.points.push(p); }
+    p.vs = p.vs || []; return p;
+  }
+  // en desmarcar un cim s'esborren també les seves vies fetes (els intents es queden)
+  function holdDrop(k) { holdsOf(k).forEach(function (p) { p.vs = (p.vs || []).filter(function (v) { return !(v.cm && v.cm.length); }); holdLink(p); }); }
+  // en obrir l'app: tot lligat i res amagat
+  function holdBoot() {
+    S.points.filter(function (p) { return p.hk; }).forEach(function (p) {
+      if (p.hk.slice(0, 2) === 'p:' && !ptById(p.hk.slice(2))) { delete p.hk; delete p.ck; (p.vs || []).forEach(function (v) { delete v.cm; delete v.at; }); return; }
+      holdLink(p);
+    });
+  }
+  // botons de les vies d'un dia dins la fitxa del cim (tocar-ne una = editar-la)
+  function holdRows(p, d, f) {
+    return (p.vs || []).filter(function (v) { return isoS(v.d) === d && v[f] && v[f].length; }).map(function (v) {
+      return '<button class="asc-via" data-act="hved" data-vid="' + esc(v.id) + '">↳ ' + esc([v.v || (p.g === 'Escalades' ? 'Escalada' : p.g === 'Ferrades' ? 'Vía ferrata' : 'Alpinismo'), v.gr, v.m ? v.m + ' m' : ''].filter(Boolean).join(' · ')) + ' <small>Editar ›</small></button>' + (v.nt ? '<div class="an-view an-ro"><span class="an-t">' + esc(v.nt) + '</span></div>' : '');
+    }).join('') + (d && f === 'cm' && p.g === 'Escalades' ? '<button class="lnk-s" data-act="hvadd" data-k="' + esc(p.hk) + '" data-pid="' + esc(p.id) + '" data-d="' + d + '">＋ Outra vía deste día</button>' : '');
+  }
+  $('#sheet').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b || !/^(hved|hvadd|ascnew|attnew)$/.test(b.dataset.act)) return;
+    e.stopImmediatePropagation();
+    if (b.dataset.act === 'hved') { var r = visitOf(b.dataset.vid); if (r) ascForm(r.p.hk, { p: r.p, v: r.v }); return; }
+    if (b.dataset.act === 'hvadd') { var p = ptById(b.dataset.pid), v0 = p && (p.vs || []).filter(function (v) { return v.d === b.dataset.d; })[0]; ascForm(b.dataset.k, { pre: { w: 'esc', d: b.dataset.d, c: v0 && v0.c, t: v0 && v0.t } }); return; }
+    ascForm(b.dataset.k, { pre: { at: b.dataset.act === 'attnew' } });
+  });
+  // companys habituals: botons per no haver d'escriure els noms
+  function pplTop(n) {
+    var o = {}, add = function (c) { splitPeople(c).forEach(function (x) { o[x] = (o[x] || 0) + 1; }); };
+    S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { add(v.c); }); Object.keys(p.aw || {}).forEach(function (d) { add(p.aw[d]); }); });
+    Object.keys(S.done).forEach(function (k) { ascList(S.done[k]).forEach(function (x) { add(x.w); }); });
+    return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, n);
+  }
+  function pplField(id, val) { return '<div class="field"><label>Compañeiros</label><input id="' + id + '" value="' + esc(val || '') + '" placeholder="Separados por comas"><div class="vsug" id="' + id + 'P" style="margin-top:8px"></div></div>'; }
+  function pplBind(id) {
+    var inp = $('#' + id), box = $('#' + id + 'P'), top = pplTop(8);
+    function draw() { var cur = splitPeople(inp.value); box.innerHTML = top.map(function (n) { var on = cur.indexOf(n) >= 0; return '<button type="button" class="vchip add' + (on ? ' on' : '') + '" data-ppl="' + esc(n) + '">' + esc(n) + '</button>'; }).join(''); }
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-ppl]'); if (!b) return; e.stopPropagation(); var cur = splitPeople(inp.value), i = cur.indexOf(b.dataset.ppl); if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.ppl); inp.value = cur.join(', '); draw(); });
+    inp.addEventListener('input', draw); draw();
+  }
+  // «Nova ascensió» d'un cim (de llista o propi): com, quan, amb qui, i si és una via, les seves dades
+  function ascForm(k, o) {
+    o = o || {};
+    var ed = o.v, pre = o.pre || {}, own = k.slice(0, 2) === 'p:' ? ptById(k.slice(2)) : null;
+    var way = ed ? (o.p.g === 'Alpinisme' ? 'alp' : o.p.g === 'Ferrades' ? 'fer' : 'esc') : pre.w || 'peu', at = ed ? !!(ed.at && ed.at.length) : !!pre.at;
+    var v = ed || { d: pre.d || today(), c: pre.c || '', t: pre.t || '' };
+    var chips = function (attr, L, cur) { return '<div class="chips">' + L.map(function (x) { return '<button type="button" class="chip' + (x[0] === cur ? ' on' : '') + '" data-' + attr + '="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
+    openSheet('<h3>' + (ed ? 'Editar ascensión' : at ? 'Novo intento' : 'Nova ascensión') + '</h3><div class="sub">' + esc(nameOfKey(k)) + '</div>' +
+      '<div class="field"><label>Como subiches</label>' + chips('way', ed ? WAYS.slice(1) : WAYS, way) + '</div>' +
+      '<div class="field"><label>Resultado</label>' + chips('res', [['ok', 'Chegamos arriba'], ['at', 'Foi un intento']], at ? 'at' : 'ok') + '</div>' +
+      '<div class="field"><label>Data</label><input id="aD" type="date" value="' + esc(isoS(v.d)) + '"></div>' +
+      '<div id="aVia"><div class="field"><label id="aVl"></label><input id="aV" value="' + esc(v.v || '') + '"></div>' +
+      '<div class="two"><div class="field"><label>Grao</label><input id="aG" value="' + esc(v.gr || '') + '"></div>' +
+      '<div class="field" id="aTw"><label>Tipo</label><select id="aT">' + (v.t && ESC_T.indexOf(v.t) < 0 && way === 'esc' ? ESC_T.concat([v.t]) : ESC_T).map(function (t) { return '<option' + (t === v.t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="field" id="aMw"><label>Metros <small>· non contan nas vías deportivas</small></label><input id="aM" type="number" inputmode="numeric" min="0" step="1" value="' + esc(v.m || '') + '" placeholder="Metros de la vía"></div></div>' +
+      pplField('aC', v.c) +
+      '<div class="field"><label>Que pasou</label><textarea id="aN" rows="3">' + esc(v.nt || '') + '</textarea></div>' +
+      '<div class="btns"><button class="btn pri" data-a="save">Gardar</button>' + (ed ? '' : '<button class="btn ok" id="aMore" data-a="more">Gardar e engadir outra</button>') + '<button class="btn" data-a="cancel">Cancelar</button>' + (ed ? '<button class="btn warn" data-a="del">Borrar</button>' : '') + '</div>');
+    pplBind('aC');
+    function draw() {
+      var via = way !== 'peu';
+      $('#aVia').style.display = via ? '' : 'none'; $('#aTw').style.display = $('#aMw').style.display = way === 'esc' ? '' : 'none';
+      if ($('#aMore')) $('#aMore').style.display = way === 'esc' ? '' : 'none';
+      $('#aVl').textContent = way === 'esc' ? 'Vía' : way === 'fer' ? 'Nome da ferrata' : 'Via o activitat';
+      $('#aV').placeholder = way === 'esc' ? 'Nom de la via' : ''; $('#aG').placeholder = way === 'esc' ? 'V+, 6a…' : way === 'fer' ? 'K3…' : 'PD, AD…';
+      $$('#sheet [data-way]').forEach(function (b) { b.classList.toggle('on', b.dataset.way === way); });
+      $$('#sheet [data-res]').forEach(function (b) { b.classList.toggle('on', (b.dataset.res === 'at') === at); });
+    }
+    draw();
+    function done(msg) { save(); refreshAll(); checkMedals(false); openCim(k); toast(msg); }
+    $('#sheet').onclick = function (e) {
+      var b = e.target.closest('[data-way],[data-res],[data-a]'); if (!b) return;
+      if (b.dataset.way) { way = b.dataset.way; draw(); return; }
+      if (b.dataset.res) { at = b.dataset.res === 'at'; draw(); return; }
+      var a = b.dataset.a;
+      if (a === 'cancel') { openCim(k); return; }
+      if (a === 'del') {
+        if (!confirm('Queres borrar esta vía?')) return;
+        o.p.vs = o.p.vs.filter(function (x) { return x !== ed; }); holdLink(o.p); done('Vía borrada'); return;
+      }
+      if (a !== 'save' && a !== 'more') return;
+      var d = $('#aD').value, c = $('#aC').value.trim(), nt = $('#aN').value.trim();
+      if (!d && (own || at || way !== 'peu')) { toast('Pon a data'); return; }
+      if (own && own.g === 'Cims' && !own.tp) own.tp = 'cim';
+      if (way === 'peu') {
+        if (at) { var x = { d: d }; if (c) x.c = c; if (nt) x.m = nt; attPut(k, attGet(k).concat([x])); done('Intento engadido'); return; }
+        if (own) {
+          var D = ptOwn(own); if (D.indexOf(d) < 0) D.push(d); ptSetDates(own, D);
+          [['aw', c, ', '], ['ac', nt, ' · ']].forEach(function (f) { if (!f[1]) return; var m = own[f[0]] = own[f[0]] || {}; m[d] = m[d] && m[d] !== f[1] ? m[d] + f[2] + f[1] : f[1]; });
+        } else if (isDone(k)) {
+          var rec = S.done[k], L = ascList(rec).map(function (y) { return Object.assign({}, y); }), n = d && L.filter(function (y) { return y.d === d; })[0];
+          if (!n) { n = { d: d, s: 'm' }; L.push(n); }
+          if (c && !n.w) n.w = c; if (nt) n.c = n.c && n.c !== nt ? n.c + ' · ' + nt : nt;
+          rec.a = sortAsc(L); syncFirst(rec);
+        } else addPlainAscent(k, d, nt, c);
+        done('Ascensión engadida'); return;
+      }
+      var r = { d: d, v: $('#aV').value.trim(), gr: $('#aG').value.trim(), t: way === 'esc' ? $('#aT').value : way === 'fer' ? 'Ferrata' : 'Alpinisme', c: c, nt: nt, m: way === 'esc' ? Math.max(0, Math.round(+$('#aM').value || 0)) || '' : '' };
+      var key = attKey(k), g = WAY_G[way], p = holdFor(key, g), nv = ed || { id: uid() };
+      Object.keys(r).forEach(function (q) { if (r[q]) nv[q] = r[q]; else delete nv[q]; });
+      delete nv.cm; delete nv.at; nv[at ? 'at' : 'cm'] = [key];
+      if (ed && o.p !== p) { o.p.vs = o.p.vs.filter(function (x) { return x !== ed; }); p.vs.push(nv); holdLink(o.p); } else if (!ed) p.vs.push(nv);
+      holdLink(p);
+      if (a === 'more') { save(); refreshAll(); checkMedals(false); ascForm(k, { pre: { w: way, d: d, c: c, t: r.t, at: at } }); toast('Vía gardada: agora a seguinte'); $('#aV').focus(); return; }
+      done(ed ? 'Vía gardada' : at ? 'Intento engadido' : 'Ascensión engadida');
+    };
+  }
+  // cim de les llistes actives que ja és en aquest lloc (o sostre amb el mateix nom)
+  function listCimAt(p) {
+    var best = null, tr = function (L, t) { L.forEach(function (x) { if (x.la == null || p.la == null) return; var km = dist(x.la, x.lo, p.la, p.lo); if (km < 0.15 && (!best || km < best[0])) best = [km, t + x.id]; }); };
+    if (lsOn('feec')) tr(F, 'f:'); if (lsOn('uiaa') || lsOn('cat')) tr(U, 'u:'); if (lsOn('alps')) tr(AL, 'a:');
+    if (best) return best[1];
+    var so = lsOn('sos') && SOS.filter(function (x) { return norm(x.n) === norm(p.n); })[0]; return so ? sosKey(so) : null;
+  }
+  // formulari dels punts nous: nom i què és. Ni data ni activitat: això va a cada ascensió o via
+  function placeForm(p, preset) {
+    var isNew = !p, v = draft || Object.assign({ n: '', h: '', la: '', lo: '', nt: '', z: '', tp: 'cim', g: 'Cims' }, p || {}, preset || {}); draft = null;
+    var tp = v.tp || 'cim', fixed = !isNew && (ptAscDates(p).length || (p.vs || []).length || attGet('p:' + p.id).length || holdsOf('p:' + p.id).length);
+    var KIND = [['cim', 'Cume'], ['paret', 'Parede / sector'], ['altre', 'Outro lugar']], gs = groups().filter(function (g) { return g !== 'Cims' && g !== 'Escalades'; });
+    openSheet('<h3>' + (isNew ? 'Novo punto' : 'Editar punto') + '</h3>' +
+      '<div class="field"><label>Nome *</label><input id="fN" value="' + esc(v.n) + '" placeholder="Nome do cume ou lugar"></div>' +
+      (fixed ? '' : '<div class="field"><label>Que é</label><div class="chips">' + KIND.map(function (x) { return '<button type="button" class="chip" data-tp="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><small id="fTh" style="display:block;margin-top:6px;color:var(--mute)"></small></div>' +
+        '<div class="field" id="fGw"><label>Grupo</label><select id="fG">' + gs.map(function (g) { return '<option' + (g === v.g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select></div>') +
+      '<div class="two"><div class="field"><label>Altitude (m)</label><input id="fH" type="number" inputmode="numeric" value="' + esc(v.h == null ? '' : v.h) + '"></div>' +
+      '<div class="field"><label>Zona</label><input id="fZ" value="' + esc(v.z || '') + '" placeholder="Montserrat, Pirineo…"></div></div>' +
+      '<div class="two"><div class="field"><label>Latitud</label><input id="fLa" type="number" step="any" inputmode="decimal" value="' + esc(v.la == null ? '' : v.la) + '"></div>' +
+      '<div class="field"><label>Longitud</label><input id="fLo" type="number" step="any" inputmode="decimal" value="' + esc(v.lo == null ? '' : v.lo) + '"></div></div>' +
+      '<div class="btns" style="margin-top:0"><button class="btn lnk" data-act="gps">◎ A miña ubicación</button><button class="btn lnk" data-act="pick">Escoller no mapa</button></div>' +
+      '<div class="field"><label>Notas</label><textarea id="fNt">' + esc(v.nt || '') + '</textarea></div>' +
+      '<div class="btns"><button class="btn pri" data-act="save">Gardar</button><button class="btn" data-act="cancel">Cancelar</button></div>');
+    function draw() {
+      if (fixed) return;
+      $$('#sheet [data-tp]').forEach(function (b) { b.classList.toggle('on', b.dataset.tp === tp); });
+      $('#fGw').style.display = tp === 'altre' ? '' : 'none';
+      $('#fTh').textContent = tp === 'cim' ? 'Despois poderás engadir ascensións: a pé, escalando, de alpinismo ou por vía ferrata.' : tp === 'paret' ? 'Un lugar onde se escala sen subir a ningún cume. Despois poderás engadir vías.' : 'Queda no grupo que elixas, sen contar como cume.';
+    }
+    draw();
+    function read() {
+      return { n: $('#fN').value.trim(), tp: tp, g: fixed ? p.g : tp === 'cim' ? 'Cims' : tp === 'paret' ? 'Escalades' : $('#fG').value, h: $('#fH').value === '' ? null : +$('#fH').value,
+        la: $('#fLa').value === '' ? null : +$('#fLa').value, lo: $('#fLo').value === '' ? null : +$('#fLo').value, nt: $('#fNt').value.trim(), z: $('#fZ').value.trim() };
+    }
+    $('#sheet').onclick = function (e) {
+      var t = e.target.closest('[data-tp]'); if (t) { tp = t.dataset.tp; draw(); return; }
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var a = b.dataset.act;
+      if (a === 'cancel') { if (isNew) closeSheet(); else openPoint(p); return; }
+      if (a === 'gps') { locate(function (la, lo) { $('#fLa').value = la.toFixed(6); $('#fLo').value = lo.toFixed(6); toast('Ubicación engadida'); }); return; }
+      if (a === 'pick') { draft = read(); draft._p = p; pickMode = true; closeSheet(); showView('mapa'); toast('Toca o mapa onde queiras poñer o punto'); return; }
+      if (a !== 'save') return;
+      var r = read();
+      if (!r.n) { toast('Hai que poñer un nome'); return; }
+      if ((r.la == null) !== (r.lo == null) || (r.la != null && (Math.abs(r.la) > 90 || Math.abs(r.lo) > 180 || isNaN(r.la) || isNaN(r.lo)))) { toast('Coordenadas non válidas'); return; }
+      if (isNew && tp === 'cim') {
+        var lk = listCimAt(r);
+        if (lk && confirm('Aquí xa hai «' + nameOfKey(lk) + '» nas túas listas. Queres abrir a súa ficha en vez de crear un punto novo?')) { openCim(lk); return; }
+      }
+      if (!r.z) delete r.z;
+      if (isNew) { r.id = uid(); r.d = ''; r.f = null; r.cl = 1; S.points.unshift(r); p = r; } else { Object.assign(p, r); if (!r.z) delete p.z; }
+      holdsOf('p:' + p.id).forEach(holdSync);
+      save(); refreshAll(); openPoint(p); toast(isNew ? 'Punto engadido' : 'Punto gardado');
+    };
+  }
   function setDone(k, on, date) {
     if (on) { S.done[k] = Object.assign({}, S.done[k] || {}, { d: date != null ? date : ((S.done[k] && S.done[k].d) || today()) }); if (S.done[k].a) { S.done[k].a = [{ d: S.done[k].d, s: 'm' }]; } }
-    else { dropFromVisits(k, ascList(S.done[k])); delete S.done[k]; }
+    else { holdDrop(k); dropFromVisits(k, ascList(S.done[k])); delete S.done[k]; }
     save(); refreshAll(); checkMedals(false);
   }
 
@@ -1102,7 +1350,7 @@
   var MENU_SHOWN = false, FROM_MENU = false; // FROM_MENU: la fulla actual ve de Configuració (enrere hi torna)
   // enrere de fulla a fulla: en obrir una fulla nova des d'una altra (p. ex. punt → formulari de sortida) la d'abans es guarda (amb els seus esdeveniments) i el botó enrere hi torna
   var SH_STACK = [], SH_KEY = null;
-  var FORM_KEY = /^(Editar |Nova |Nou )/;
+  var FORM_KEY = /^(Editar |Nova |Nou |Novo )/;
   function shKey(html) { var m = /<h3>([\s\S]*?)<\/h3>(?:<div class="sub">([\s\S]*?)<\/div>)?/.exec(html || ''); return m ? m[1] + '|' + (m[2] || '') : null; }
   function shPush(sh) {
     var fr = document.createDocumentFragment();
@@ -1198,7 +1446,8 @@
         if (!/^\d{4}-\d\d-\d\d$/.test(v.d || '')) return; vd[v.d] = 1;
         add(v.d, { o: 1, a: 'data-gp="' + esc(p.id) + '"', n: v.v || p.n, m: [p.g === 'Escalades' ? 'Escalada' : p.g, p.n !== v.v ? p.n : '', v.gr].filter(Boolean).join(' · ') + (v.cm && v.cm.length ? ' · ⛰ ' + v.cm.map(nameOfKey).join(', ') : '') + (v.at && v.at.length ? ' · ✕ ' + v.at.map(nameOfKey).join(', ') : ''), c: v.c || '' });
       });
-      ptDates(p).forEach(function (d) { if (!vd[d]) add(d, { o: 2, a: 'data-gp="' + esc(p.id) + '"', n: p.n, m: (p.g || 'Punto') + (p.h ? ' · ' + fmtAlt(p.h) : ''), c: [p.aw && p.aw[d] ? 'amb ' + p.aw[d] : '', p.ac && p.ac[d]].filter(Boolean).join(' · ') }); });
+      var hd = {}, ownD = ptOwn(p); if (!climbGroup(p)) ptIncl(p).forEach(function (x) { if (x.p.hk) hd[x.v.d] = 1; });
+      ptDates(p).forEach(function (d) { if (!vd[d] && (!hd[d] || ownD.indexOf(d) >= 0)) add(d, { o: 2, a: 'data-gp="' + esc(p.id) + '"', n: p.n, m: (p.g || 'Punto') + (p.h ? ' · ' + fmtAlt(p.h) : ''), c: [p.aw && p.aw[d] ? 'amb ' + p.aw[d] : '', p.ac && p.ac[d]].filter(Boolean).join(' · ') }); });
     });
     S.routes.forEach(function (r, i) { if (r.d) add(r.d, { o: 3, a: 'data-gr="' + i + '"', n: r.n, m: (r.t || 'Ruta') + (r.km ? ' · ' + r.km + ' km' : '') + (r.up ? ' · +' + r.up + ' m' : '') + (r.cm && r.cm.length ? ' · ⛰ ' + r.cm.map(nameOfKey).join(', ') : ''), c: [r.w ? 'amb ' + r.w : '', r.m].filter(Boolean).join(' · ') }); });
     var days = Object.keys(D).sort().reverse().map(function (d) { return { d: d, it: D[d].sort(function (a, b) { return a.o - b.o; }) }; });
@@ -1262,7 +1511,7 @@
     sec('Cumes das listas', cims);
     var pts = [], vies = [];
     S.points.forEach(function (p) {
-      if (!officialPoint(p) && pts.length < LIM && (hit(p.n) || hit(p.z) || hit(p.nt))) pts.push(row('data-gp="' + esc(p.id) + '"', p.n, esc([p.g, zoneName(p.z)].filter(Boolean).join(' · ')), false));
+      if (!p.hk && !officialPoint(p) && pts.length < LIM && (hit(p.n) || hit(p.z) || hit(p.nt))) pts.push(row('data-gp="' + esc(p.id) + '"', p.n, esc([p.g, zoneName(p.z)].filter(Boolean).join(' · ')), false));
       (p.vs || []).forEach(function (v) {
         if (vies.length < LIM && (hit(v.v) || hit(v.c) || hit(v.nt))) vies.push(row('data-gp="' + esc(p.id) + '"', v.v || p.n, esc([p.n, v.gr, v.d ? fmtDate(v.d) : ''].filter(Boolean).join(' · ')) + (v.c && hit(v.c) ? '<br><small>' + esc(v.c) + '</small>' : ''), false));
       });
@@ -1372,6 +1621,9 @@
     var A = d ? ascList(rec) : [];
     var ascRow = function (x, i) {
             var lv = x.vid && visitOf(x.vid), lr = !lv && x.vid && routeOf(x.vid);
+            if (lv && lv.p.hk) return '<div class="asc-w"><div class="asc"><span class="asc-n">' + (i + 1) + '</span><input type="date" data-ai="' + i + '" value="' + esc(x.d || '') + '" disabled title="A data vén da vía"></div>' + holdRows(lv.p, x.d || '', 'cm') +
+              '<small class="att-l">Compañeiros</small><div class="asc-note" data-ni="' + i + '" data-af="w">' + ascWhoBlock(x, i, lv.v.c || '', 'da vía') + '</div>' +
+              (x.c ? '<small class="att-l">Que pasou</small><div class="asc-note" data-ni="' + i + '" data-af="c">' + ascNoteView(x.c, i, 'c') + '</div>' : '') + '</div>';
             return '<div class="asc-w"><div class="asc"><span class="asc-n">' + (i + 1) + '</span><input type="date" data-ai="' + i + '" value="' + esc(x.d || '') + '"' + (lv ? ' disabled title="A data vén da saída"' : lr ? ' disabled title="A data vén da ruta"' : '') + '>' +
               '<span class="asc-sp"></span><button class="asc-del" data-act="adel" data-ai="' + i + '" aria-label="Borrar a ascensión">×</button></div>' +
               (lv ? '<button class="asc-via" data-act="gotovs" data-pid="' + esc(lv.p.id) + '">↳ ' + esc([lv.v.v, lv.p.n].filter(function (z, j, ar) { return z && ar.indexOf(z) === j; }).join(' · ')) + (lv.v.gr ? ' · ' + esc(lv.v.gr) : '') + ' <small>Ver a saída ›</small></button>' : '') +
@@ -1403,16 +1655,14 @@
       if (b.dataset.act === 'back') { var bk = SHEET_BACK; SHEET_BACK = null; if (bk) bk(); return; }
       if (b.dataset.act === 'st-fet' && !d) { setDone(it.key, true); openItem(it); toast('✓ Marcado como feito'); }
       if (b.dataset.act === 'st-pend') {
-        if (d) { if (!confirm('Desmarcar como feito? Borraranse as ascensións deste cume.')) return; setDone(it.key, false); }
+        if (d) { if (!confirm('Desmarcar como feito? Borraranse as ascensións deste cume' + (holdVs(it.key, 'cm') ? ' i ' + nVies(holdVs(it.key, 'cm')) : '') + '.')) return; setDone(it.key, false); }
         setWant(it.key, false); refreshAll(); openItem(it);
       }
       if (b.dataset.act === 'st-vull') {
-        if (d) { if (!confirm('Este cume está marcado como feito. Pasalo a «Quero facer» borra as súas ascensións. Continuar?')) return; setDone(it.key, false); }
+        if (d) { if (!confirm('Este cume está marcado como feito. Pasalo a «Quero facer» borra as súas ascensións' + (holdVs(it.key, 'cm') ? ' i ' + nVies(holdVs(it.key, 'cm')) : '') + '. Continuar?')) return; setDone(it.key, false); }
         setWant(it.key, true); refreshAll(); openItem(it); toast('★ Quero facer');
       }
       if (b.dataset.act === 'nodate') { setDone(it.key, true, ''); openItem(it); toast('Marcado como feito, sen data'); }
-      if (b.dataset.act === 'aadd' && !S.done[it.key]) { addPlainAscent(it.key, today(), ''); save(); refreshAll(); checkMedals(false); openItem(it); toast('Ascensión engadida (hoxe): cambia a data se fai falta'); return; }
-      if (b.dataset.act === 'aadd') { var r0 = S.done[it.key]; r0.a = ascList(r0).slice(); r0.a.push({ d: today(), s: 'm' }); sortAsc(r0.a); syncFirst(r0); save(); refreshAll(); openItem(it); toast('Ascensión engadida (hoxe): cambia a data se fai falta'); }
       if (/^(anote|asave|acancel|adelnote)$/.test(b.dataset.act)) {
         var af = b.dataset.af === 'w' ? 'w' : 'c', ni = +b.dataset.ai, box = $('#sheet .asc-note[data-ni="' + ni + '"][data-af="' + af + '"]'), rr = S.done[it.key], cur = ascList(rr)[ni] || {};
         if (b.dataset.act === 'anote') {
@@ -1470,7 +1720,7 @@
   }
   function groupDel(g) {
     if (g === 'Altres') return;
-    S.points.forEach(function (p) { if (p.g === g) p.g = 'Altres'; });
+    S.points.forEach(function (p) { if (p.g === g && !p.hk) p.g = 'Altres'; });
     S.routes.forEach(function (r) { if (r.g === g) delete r.g; });
     S.gadd = (S.gadd || []).filter(function (x) { return x !== g; });
     if (GROUPS_DEFAULT.indexOf(g) >= 0 && (S.gdel || []).indexOf(g) < 0) S.gdel = (S.gdel || []).concat([g]);
@@ -1490,13 +1740,23 @@
     };
   }
   // Un punt és «oficial» si és un cim d'alguna llista activa: no surt a la llista de punts (ja surt a la seva llista)
+  // (el resultat es recorda per punt mentre no canviïn les seves dades ni les llistes actives)
+  var OFF_C = new WeakMap(), SOS_N = {};
+  SOS.forEach(function (x) { SOS_N[norm(x.n)] = 1; });
   function officialPoint(p) {
+    var c = OFF_C.get(p), l = (lsOn('feec') ? 1 : 0) | (lsOn('uiaa') ? 2 : 0) | (lsOn('cat') ? 4 : 0) | (lsOn('alps') ? 8 : 0) | (lsOn('sos') ? 16 : 0);
+    if (c && c.l === l && c.cl === p.cl && c.g === p.g && c.f === p.f && c.u === p.u && c.a === p.a && c.n === p.n && c.la === p.la && c.lo === p.lo) return c.r;
+    var r = officialCalc(p);
+    OFF_C.set(p, { l: l, cl: p.cl, g: p.g, f: p.f, u: p.u, a: p.a, n: p.n, la: p.la, lo: p.lo, r: r });
+    return r;
+  }
+  function officialCalc(p) {
     if (p.cl || climbGroup(p)) return false; // escalades, alpinisme i ferrades sempre es veuen a Punts
     if (lsOn('feec') && p.f && fById[p.f]) return true;
     if ((lsOn('uiaa') || lsOn('cat')) && p.u && uById[p.u]) return true;
     if (lsOn('alps') && p.a && aById[p.a]) return true;
     var nm = norm(p.n);
-    if (lsOn('sos') && SOS.some(function (x) { return norm(x.n) === nm; })) return true;
+    if (lsOn('sos') && SOS_N[nm] === 1) return true;
     if (p.la == null) return false;
     var near = function (la, lo) { return la != null && Math.abs(la - p.la) < 0.002 && Math.abs(lo - p.lo) < 0.003 && dist(la, lo, p.la, p.lo) < 0.15; };
     if (lsOn('feec') && F.some(function (f) { return near(f.la, f.lo); })) return true;
@@ -1607,6 +1867,8 @@
       var b = e.target.closest('[data-cat]'); if (b) cb(b.dataset.cat);
     };
   }
+  // un cim amb ascensions pròpies no passa a Escalades/Alpinisme/Ferrades (hi surt sol si l'has pujat així)
+  function noMove(p, g) { return !!p.hk || ((p.tp === 'cim' || holdsOf('p:' + p.id).length > 0) && climbGroup({ g: g })); }
   function selKey(li) { return li.dataset.pid != null ? 'p:' + li.dataset.pid : 'r:' + li.dataset.rid; }
   function selToggle(li) {
     var k = selKey(li), on = !SEL[k];
@@ -1703,7 +1965,7 @@
   var VS_ETIQ = ['', 'Fita', 'Progressió', 'Lliçó', 'Retirada'];
   // punt d'escalada/alpinisme/ferrada marcat com a cim (que no és a cap llista): compta com a cim a «Últims cims» i a les estadístiques
   function isOwnAtt(p) { return !!p.ci && climbGroup(p) && !p.cc && !(p.ck && p.ck.length); }
-  function isOwnCim(p) { return !!p.cc && climbGroup(p) && !(p.ck && p.ck.length); }
+  function isOwnCim(p) { return p.tp === 'cim' && !climbGroup(p) ? !!(ptOwn(p).length || ptIncl(p).length) : !!p.cc && climbGroup(p) && !(p.ck && p.ck.length); }
   function climbGroup(p) { return ['Escalades', 'Alpinisme', 'Ferrades'].indexOf(p.g) >= 0; }
   // on és una sortida: el punt; si no té coordenades, el primer cim de la sortida que en tingui
   function visitLL(p, v) {
@@ -1756,8 +2018,8 @@
     return out;
   }
   function splitPeople(c) { return String(c || '').split(/\s*,\s*|\s+i\s+/).map(function (x) { return x.trim(); }).filter(Boolean); }
-  function vsForm(p, idx) {
-    var isNew = idx == null, v = isNew ? { d: today(), t: (p.vs && p.vs.length ? p.vs[p.vs.length - 1].t : (p.g === 'Ferrades' ? 'Ferrata' : p.g === 'Alpinisme' ? 'Alpinisme' : 'Via llarga')) } : p.vs[idx];
+  function vsForm(p, idx, pre) {
+    var isNew = idx == null, v = isNew && pre ? pre : isNew ? { d: today(), t: (p.vs && p.vs.length ? p.vs[p.vs.length - 1].t : (p.g === 'Ferrades' ? 'Ferrata' : p.g === 'Alpinisme' ? 'Alpinisme' : 'Via llarga')) } : p.vs[idx];
     var iso = !v.d || /^\d{4}-\d\d-\d\d$/.test(v.d);
     var ppl = {}, vias = {};
     S.points.forEach(function (q) { (q.vs || []).forEach(function (x) { splitPeople(x.c).forEach(function (n) { ppl[n] = (ppl[n] || 0) + 1; }); if (q === p && x.v) vias[x.v] = 1; }); });
@@ -1768,14 +2030,14 @@
       '<div class="two"><div class="field"><label>Grao</label><input id="vG" value="' + esc(v.gr || '') + '" placeholder="V+, 6a…"></div>' +
       '<div class="field"><label>Tipo</label><select id="vT">' + opt(VS_TIPUS.slice(), v.t) + '</select></div></div>' +
       (p.g === 'Escalades' ? '<div class="field"><label>Metros <small>· non contan nas vías deportivas</small></label><input id="vM" type="number" inputmode="numeric" min="0" step="1" value="' + esc(v.m || '') + '" placeholder="Metros de la vía"></div>' : '') +
-      '<div class="field"><label>Compañeiros</label><input id="vC" value="' + esc(v.c || '') + '" placeholder="Separados por comas"></div>' +
+      pplField('vC', v.c) +
       '<div class="field"><label>Cumes desta saída <small>· contan como ascensión do cume</small></label><div id="vCm"></div><input id="vCs" type="search" autocomplete="off" placeholder="Engadir un cume: escribe o seu nome…"><div id="vCr" class="vcr"></div></div>' +
       '<div class="field"><label>Cumes intentados <small>· non se chegou ao cume</small></label><div id="vAself"></div><div id="vAt"></div><input id="vAs" type="search" autocomplete="off" placeholder="Engadir un cume intentado: escribe o nome…"><div id="vAr" class="vcr"></div></div>' +
       '<div class="field"><label>Que pasou <small>· notas da saída</small></label><textarea id="vN" rows="4">' + esc(v.nt || '') + '</textarea></div>' +
-      '<div class="btns"><button class="btn pri" data-a="save">Gardar</button><button class="btn" data-a="cancel">Cancelar</button>' + (isNew ? '' : '<button class="btn warn" data-a="del">Borrar</button>') + '</div>';
-    openSheet(h);
+      '<div class="btns"><button class="btn pri" data-a="save">Gardar</button>' + (isNew && p.g === 'Escalades' ? '<button class="btn ok" data-a="more">Gardar e engadir outra</button>' : '') + '<button class="btn" data-a="cancel">Cancelar</button>' + (isNew ? '' : '<button class="btn warn" data-a="del">Borrar</button>') + '</div>';
+    openSheet(h); pplBind('vC');
     var cm = (v.cm || []).slice();
-    if (isNew && !cm.length) cm = ((p.ck && p.ck.length) ? p.ck : ((p.vs || []).slice().reverse().filter(function (x) { return x.cm && x.cm.length; })[0] || {}).cm || []).slice();
+    if (isNew && !pre && !cm.length) cm = ((p.ck && p.ck.length) ? p.ck : ((p.vs || []).slice().reverse().filter(function (x) { return x.cm && x.cm.length; })[0] || {}).cm || []).slice();
     // ascensions d'un cim (les que no són d'una altra sortida) per triar quina és la d'aquesta sortida
     function ascOpts(k) {
       var out = [];
@@ -1824,11 +2086,11 @@
       if (a === 'cancel') { openPoint(p); return; }
       if (a === 'del') {
         if (!confirm(p.g === 'Escalades' ? 'Queres borrar esta vía?' : 'Queres borrar esta saída?')) return;
-        (p.vs[idx].cm || []).forEach(function (k) { unlinkAsc(k, p.vs[idx].id); }); (p.vs[idx].at || []).forEach(function (k) { unlinkAtt(k, p.vs[idx].id); });
-        var old = p.vs[idx].d; p.vs.splice(idx, 1); if (!p.vs.length) delete p.vs; vsDates(p, old);
+        (p.vs[idx].at || []).forEach(function (k) { unlinkAtt(k, p.vs[idx].id); });
+        var old = p.vs[idx].d, delCm = p.vs[idx].cm || []; p.vs.splice(idx, 1); delCm.forEach(function (k) { relinkAsc(p, k); }); if (!p.vs.length) delete p.vs; vsDates(p, old);
         save(); refreshAll(); openPoint(p); toast(p.g === 'Escalades' ? 'Vía borrada' : 'Saída borrada'); return;
       }
-      if (a === 'save') {
+      if (a === 'save' || a === 'more') {
         var r = { d: $('#vD').value.trim(), v: $('#vV').value.trim(), gr: $('#vG').value.trim(), t: $('#vT').value, c: $('#vC').value.trim(), nt: $('#vN').value.trim() };
         if ($('#vM')) r.m = Math.max(0, Math.round(+$('#vM').value || 0)) || '';
         if (!r.d && !r.v) { toast('Pon polo menos a data ou a vía'); return; }
@@ -1843,7 +2105,10 @@
         p.vs.sort(function (x, y) { return (x.d || '') < (y.d || '') ? -1 : (x.d || '') > (y.d || '') ? 1 : 0; });
         vsDates(p, oldD !== r.d ? oldD : null);
         syncVisit(p, n, oldCm); syncVisitAtt(p, n, oldAt);
-        save(); refreshAll(); checkMedals(false); openPoint(p); toast(p.g === 'Escalades' ? (isNew ? 'Vía engadida' : 'Vía gardada') : (isNew ? 'Saída engadida' : 'Saída gardada'));
+        cm.concat(oldCm).forEach(function (k) { relinkAsc(p, k); });   // diverses vies el mateix dia = una sola ascensió
+        save(); refreshAll(); checkMedals(false);
+        if (a === 'more') { vsForm(p, null, { d: r.d, t: r.t, c: r.c, cm: cm.slice() }); toast('Vía gardada: agora a seguinte'); $('#vV').focus(); return; }
+        openPoint(p); toast(p.g === 'Escalades' ? (isNew ? 'Vía engadida' : 'Vía gardada') : (isNew ? 'Saída engadida' : 'Saída gardada'));
       }
     };
   }
@@ -1863,6 +2128,9 @@
     var AT = attGet('p:' + p.id), rows = [];
     D.forEach(function (d, i) { rows.push({ d: /^\d{4}-\d\d-\d\d$/.test(d) ? d : '', k: 0, html: (function (d, i) {
       var lv = iv[d];
+      if (lv && lv.p.hk) return '<div class="asc-w"><div class="asc"><span class="asc-n">' + (i + 1) + '</span><input type="date" data-pdi="' + i + '" value="' + esc(d) + '" disabled title="A data vén da vía"></div>' + holdsOf('p:' + p.id).map(function (h) { return holdRows(h, d, 'cm'); }).join('') +
+        '<small class="att-l">Compañeiros</small><div class="asc-note" data-pni="' + i + '" data-pf="w">' + pNoteView((p.aw || {})[d] || lv.v.c || '', i, 'w', !(p.aw || {})[d] && lv.v.c) + '</div>' +
+        (ac[d] ? '<small class="att-l">Que pasou</small><div class="asc-note" data-pni="' + i + '" data-pf="c">' + pNoteView(ac[d], i, 'c') + '</div>' : '') + '</div>';
       return '<div class="asc-w"><div class="asc"><span class="asc-n">' + (i + 1) + '</span>' +
         (/^\d{4}-\d\d-\d\d$/.test(d) ? '<input type="date" data-pdi="' + i + '" value="' + esc(d) + '"' + (lv ? ' disabled title="A data vén da saída"' : '') + '>' : '<span class="pasc-d">' + esc(d) + '</span>') +
         '<span class="asc-sp"></span>' + (own.indexOf(d) >= 0 ? '<button class="asc-del" data-act="pdel" data-pi="' + i + '" aria-label="Borrar a ascensión">×</button>' : '') + '</div>' +
@@ -1872,9 +2140,11 @@
         (own.indexOf(d) >= 0 && !lv ? '<button class="lnk-s" data-act="p2t" data-pi="' + i + '">Non cheguei ao cume: pasala a intentos</button>' : '') + '</div>';
     })(d, i) }); });
     AT.forEach(function (x, i) { rows.push({ d: x.d || '', k: 1, html: attRow(x, i, 'p:' + p.id) }); });
-    return '<div class="field pasc">' + ascBtns('padd') + '<label style="margin-top:12px">' + ascLabel(D.length, AT.length, true) + '</label><div class="asc-list">' + mixRows(rows) + '</div></div>';
+    return '<div class="field pasc">' + ascBtns('', 'p:' + p.id) + '<label style="margin-top:12px">' + ascLabel(D.length, AT.length, true) + '</label><div class="asc-list">' + mixRows(rows) + '</div></div>';
   }
+  function delTxt(p) { var n = holdVs('p:' + p.id); return 'Queres borrar «' + p.n + '»' + (n ? ' e as súas ' + nVies(n) : '') + '?'; }
   function openPoint(p) {
+    if (p.hk) { openCim(p.hk); return; }
     setTimeout(function () {
       $$('#sheet input[data-pdi]').forEach(function (inp) {
         inp.onchange = function () {
@@ -1937,10 +2207,6 @@
         ptSetDates(p, ptOwn(p).filter(function (x) { return x !== d2; })); if (p.ac) { delete p.ac[d2]; if (!Object.keys(p.ac).length) delete p.ac; } if (p.aw) { delete p.aw[d2]; if (!Object.keys(p.aw).length) delete p.aw; }
         save(); refreshAll(); openPoint(p); return;
       }
-      if (b.dataset.act === 'padd') {
-        var td = today(), D3 = ptOwn(p); if (D3.indexOf(td) < 0) D3.push(td);
-        ptSetDates(p, D3); save(); refreshAll(); openPoint(p); toast('Ascensión engadida (hoxe): cambia a data se fai falta'); return;
-      }
       if (b.dataset.act === 'asc2vs') {
         // una ascensió normal passa a ser una sortida d'aquest punt (amb els cims del punt que es van fer aquell dia)
         var d = b.dataset.d, ks = (p.ck || []).filter(function (k) { return k.slice(0, 2) !== 'p:' && twinKeys(k).some(function (kk) { return S.done[kk] && ascList(S.done[kk]).some(function (x) { return x.d === d && !x.vid; }); }); });
@@ -1968,9 +2234,9 @@
         setTimeout(function () { if (typeof drawMap === 'function') drawMap(); map.setView([ll.la, ll.lo], 15); }, 80);
       }
       if (b.dataset.act === 'ren') renameInline(p, openPoint);
-      if (b.dataset.act === 'cat') catSheet(p.n, p.g, false, function (g) { p.g = g; save(); refreshAll(); renderPoints(); openPoint(p); toast('Movido a ' + g); });
+      if (b.dataset.act === 'cat') catSheet(p.n, p.g, false, function (g) { if (noMove(p, g)) { toast('Un cume non se pode mover aquí: aparece só nas actividades coas que o subiches'); return; } p.g = g; save(); refreshAll(); renderPoints(); openPoint(p); toast('Movido a ' + g); });
       if (b.dataset.act === 'map') { closeSheet(); retSet(); showView('mapa'); setTimeout(function () { map.setView([p.la, p.lo], 15); }, 60); }
-      if (b.dataset.act === 'del' && confirm('Queres borrar «' + p.n + '»?')) { unlinkPoint(p); S.points = S.points.filter(function (x) { return x !== p; }); save(); refreshAll(); closeSheet(); toast('Punto borrado'); }
+      if (b.dataset.act === 'del' && confirm(delTxt(p))) { unlinkPoint(p); S.points = S.points.filter(function (x) { return x !== p; }); save(); refreshAll(); closeSheet(); toast('Punto borrado'); }
     };
   }
   // coordenades d'un cim de les llistes
@@ -2022,6 +2288,7 @@
   }
   var draft = null, pickMode = false;
   function pointForm(p, preset) {
+    if (!p || p.tp) { placeForm(p, preset); return; }
     var isNew = !p;
     var v = draft || Object.assign({ n: '', g: 'Cims', h: '', d: today(), la: '', lo: '', nt: '' }, p || {}, preset || {});
     draft = null;
@@ -2103,7 +2370,7 @@
   // coordenades d'un sostre: les del cim FEEC si n'és un; si no, les d'un punt propi amb el mateix nom
   function sosLL(x) {
     var f = x.f && fById[x.f]; if (f && f.la != null) return { la: f.la, lo: f.lo };
-    var n = norm(x.n), p = S.points.filter(function (q) { return q.la != null && !officialPoint(q) && !climbGroup(q) && norm(q.n) === n; })[0];
+    var n = norm(x.n), p = S.points.filter(function (q) { return q.la != null && norm(q.n) === n && !officialPoint(q) && !climbGroup(q); })[0];
     return p ? { la: p.la, lo: p.lo, pid: p.id } : null;
   }
   function onlyDone() { return ['feec', 'uiaa', 'alps', 'sos'].filter(lsOn).every(function (k) { return mapOpts[k] === 'fets'; }); }
@@ -2132,7 +2399,7 @@
       if (b.dataset.r != null) { var rr = S.routes[+b.dataset.r]; if (rr) { map.closePopup(); openRoute(rr); } }
       if (b.dataset.p) { var p = S.points.filter(function (x) { return x.id === b.dataset.p; })[0]; if (p) openPoint(p); }
       if (b.dataset.dr != null) { var dr = S.routes[+b.dataset.dr]; if (dr && confirm('Queres borrar a ruta «' + dr.n + '»?')) { map.closePopup(); delRoutes([dr]); drawMap(); toast('Ruta borrada'); } }
-      if (b.dataset.dp) { var dp = S.points.filter(function (x) { return x.id === b.dataset.dp; })[0]; if (dp && confirm('Queres borrar «' + dp.n + '»?')) { map.closePopup(); unlinkPoint(dp); S.points = S.points.filter(function (x) { return x !== dp; }); save(); refreshAll(); drawMap(); toast('Punto borrado'); } }
+      if (b.dataset.dp) { var dp = S.points.filter(function (x) { return x.id === b.dataset.dp; })[0]; if (dp && confirm(delTxt(dp))) { map.closePopup(); unlinkPoint(dp); S.points = S.points.filter(function (x) { return x !== dp; }); save(); refreshAll(); drawMap(); toast('Punto borrado'); } }
     });
     drawMap();
     setTimeout(function () { $('#mapHint').style.opacity = 0; }, 4000);
@@ -2188,13 +2455,15 @@
     var triOn = lsOn('feec') && (mapOpts.feec === 'tots' || mapOpts.feec === 'fets');
     S.points.forEach(function (p) {
       if (p.la == null) return;
-      var tri = p.cc && climbGroup(p) && !(p.ck && p.ck.length), tai = isOwnAtt(p);
-      if (!(pgOn(p.g || 'Altres') || ((tri || tai) && triOn))) return;
-      var pop = '<div class="pop-n">' + esc(p.n) + '</div><div class="pop-m">' + esc(p.g || '') + (p.h ? ' · ' + fmtAlt(p.h) : '') + (tri ? ' · Cume feito' : '') + (tai ? ' · Intento a cume' : '') + '</div><button class="pop-b" data-p="' + esc(p.id) + '">Detalle</button>' + (officialPoint(p) ? '' : ' <button class="pop-b pop-del" data-dp="' + esc(p.id) + '">Borra</button>');
+      var ncim = p.tp === 'cim' && !climbGroup(p), ngot = ncim && isOwnCim(p), nta = ncim && !ngot && attCount('p:' + p.id);
+      if (ncim && !ngot && !nta) { if (!(pgOn(p.g || 'Altres') || (lsOn('feec') && mapOpts.feec === 'tots'))) return; }
+      var tri = ngot || (p.cc && climbGroup(p) && !(p.ck && p.ck.length)), tai = nta || isOwnAtt(p);
+      if (!(pgOn(p.g || 'Altres') || ((tri || tai) && triOn) || ncim && !tri && !tai)) return;
+      var pop = '<div class="pop-n">' + esc(p.n) + '</div><div class="pop-m">' + esc(p.g || '') + (p.h ? ' · ' + fmtAlt(p.h) : '') + (tri ? ' · Cume feito' : '') + (tai ? ' · Intento a cume' : '') + '</div><button class="pop-b" data-p="' + esc(p.id) + '">Detalle</button>' + (officialPoint(p) || p.hk ? '' : ' <button class="pop-b pop-del" data-dp="' + esc(p.id) + '">Borra</button>');
       if (tai) { L.circleMarker([p.la, p.lo], { radius: 7, color: '#fff', weight: 1.5, fillColor: '#C4443B', fillOpacity: .95 }).bindPopup(pop).addTo(layers.points); return; }
       if (tri) { L.circleMarker([p.la, p.lo], { radius: 7, color: '#fff', weight: 1.5, fillColor: '#2F7A4B', fillOpacity: .95 }).bindPopup(pop).addTo(layers.points); return; }
-      L.circleMarker([p.la, p.lo], { radius: 5, color: '#fff', weight: 1, fillColor: GCOL[p.g] || '#555', fillOpacity: .9 })
-        .bindPopup('<div class="pop-n">' + esc(p.n) + '</div><div class="pop-m">' + esc(p.g || '') + (p.h ? ' · ' + fmtAlt(p.h) : '') + '</div><button class="pop-b" data-p="' + esc(p.id) + '">Detalle</button>' + (officialPoint(p) ? '' : ' <button class="pop-b pop-del" data-dp="' + esc(p.id) + '">Borra</button>'))
+      L.circleMarker([p.la, p.lo], { radius: 5, color: '#fff', weight: 1, fillColor: ncim ? '#8E95A3' : GCOL[p.g] || '#555', fillOpacity: .9 })
+        .bindPopup('<div class="pop-n">' + esc(p.n) + '</div><div class="pop-m">' + esc(p.g || '') + (p.h ? ' · ' + fmtAlt(p.h) : '') + '</div><button class="pop-b" data-p="' + esc(p.id) + '">Detalle</button>' + (officialPoint(p) || p.hk ? '' : ' <button class="pop-b pop-del" data-dp="' + esc(p.id) + '">Borra</button>'))
         .addTo(layers.points);
     });
     if (mapOpts.routes) S.routes.forEach(function (r) {
@@ -2800,7 +3069,7 @@
     U.forEach(function (u) { var r = S.done['u:' + u.id]; if (r) rows.push(['3000 ' + (u.k === 'P' ? 'UIAA principal' : u.k === 'S' ? 'UIAA secundari' : 'català'), u.n, u.h, r.d || '', r.nt || ''].concat(ascCols(r))); });
     AL.forEach(function (a) { var r = S.done['a:' + a.id]; if (r) rows.push(['4000 Alps ' + (a.k === 'P' ? 'principal' : 'secundari'), a.n, a.h, r.d || '', r.nt || ''].concat(ascCols(r))); });
     SOS.forEach(function (s) { if (!s.f) { var r = S.done['s:' + s.id]; if (r) rows.push(['Sostre comarcal (' + s.com + ')', s.n, s.h, r.d || '', r.nt || ''].concat(ascCols(r))); } });
-    S.points.forEach(function (p) { rows.push(['Punt: ' + (p.g || ''), p.n, p.h == null ? '' : p.h, p.d || '', p.nt || '']); });
+    S.points.forEach(function (p) { if (p.hk) return; rows.push(['Punt: ' + (p.g || ''), p.n, p.h == null ? '' : p.h, p.d || '', p.nt || '']); });
     return '﻿' + rows.map(function (r) { return r.map(function (c) { c = String(c); return /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(';'); }).join('\n');
   }
   function themePref() { try { return localStorage.getItem('cimsTheme') || 'auto'; } catch (e) { return 'auto'; } }
@@ -3033,7 +3302,7 @@
     out.push({ id: 'eall', cat: '100 Cims', ls: 'feec', name: '100% esenciais', sub: 'os ' + N_ESS + ' esenciais', cur: st.ess, tot: N_ESS, ic: '💎', tier: 'gold', keys: function () { return fDone(function (f) { return f.e; }); }, top: 2 });
     for (var n = 50; n <= NF; n += 50) out.push({ id: 'c' + n, cat: '100 Cims', ls: 'feec', name: n + ' cumes', sub: 'da lista FEEC', cur: st.tot, tot: n, ic: n % 100 === 0 ? '🏆' : '⛰️', tier: n % 100 === 0 ? 'gold' : 'silver', keys: function () { return fDone(); }, lim: n });
     if (NF % 50) out.push({ id: 'call', cat: '100 Cims', ls: 'feec', name: 'Todos os ' + NF, sub: 'a lista enteira', cur: st.tot, tot: NF, ic: '👑', tier: 'gold', keys: function () { return fDone(); } });
-    Object.keys(st.byCom).sort(function (a, b) { return a.localeCompare(b, 'ca'); }).forEach(function (c) {
+    Object.keys(st.byCom).sort(new Intl.Collator('ca').compare).forEach(function (c) {
       var x = st.byCom[c];
       if (x.e) out.push({ id: 'ce:' + c, cat: 'Comarques', ls: 'feec', name: c, sub: 'essencials', cur: x.ed, tot: x.e, ic: '🥈', tier: 'silver', keys: function () { return fDone(function (f) { return f.c === c && f.e; }); } });
       out.push({ id: 'ca:' + c, cat: 'Comarques', ls: 'feec', name: c, sub: 'comarca enteira', cur: x.d, tot: x.n, ic: '🥇', tier: 'gold', keys: function () { return fDone(function (f) { return f.c === c; }); } });
@@ -3376,13 +3645,16 @@
   });
 
   // ---------- ESTADÍSTIQUES per període (sense km ni desnivell) ----------
-  var STP = 'ytd', STC = null;
+  var STP = 'ytd', STC = null, STL = '';   // STL: el gràfic de dalt mostra tots els cims ('') o només els d'una llista ('f' = 100 Cims, 'u' = 3000)
   var MES_I = 'XFMAMXXASOND', MES_C = ['Xan', 'Feb', 'Mar', 'Abr', 'Mai', 'Xuñ', 'Xul', 'Ago', 'Set', 'Out', 'Nov', 'Dec'];
   var MES_L = ['Xaneiro', 'Febreiro', 'Marzo', 'Abril', 'Maio', 'Xuño', 'Xullo', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Decembro'];
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function listOnFor(k) { var c = k[0]; return c === 'f' ? lsOn('feec') : c === 'u' ? (lsOn('uiaa') || lsOn('cat')) : c === 'a' ? lsOn('alps') : lsOn('sos'); }
   // un cim que és a dues llistes (p. ex. la Pica d'Estats) compta una sola vegada
+  // cims propis que compten: els nous (p.tp), els punts d'escalada marcats com a cim i els dels grups de cims (OWN_G) que no són a cap llista
+  var OWN_G = ['Cims', 'Astúries', 'Galícia', 'Internacionals'];
+  function statOwn(p) { return isOwnCim(p) || (OWN_G.indexOf(p.g) >= 0 && !p.tp && !officialPoint(p) && !!(ptOwn(p).length || ptIncl(p).length)); }
   function statCims() {
     var seen = {}, out = [], undated = 0;
     Object.keys(S.done).forEach(function (k) {
@@ -3392,13 +3664,13 @@
       var ds = [];
       tk.forEach(function (kk) { if (S.done[kk]) ascList(S.done[kk]).forEach(function (x) { if (x.d && ds.indexOf(x.d) < 0) ds.push(x.d); }); });
       ds.sort();
-      if (!ds.length) { undated++; (out.und = out.und || []).push({ k: canon, n: info.n, h: info.h }); return; }
+      if (!ds.length) { undated++; (out.und = out.und || []).push({ k: canon, keys: tk.filter(function (kk) { return S.done[kk]; }), n: info.n, h: info.h }); return; }
       out.push({ k: canon, keys: tk.filter(function (kk) { return S.done[kk]; }), n: info.n, h: info.h, ds: ds });
     });
     S.points.forEach(function (p) {
-      if (!isOwnCim(p)) return;
+      if (!statOwn(p)) return;
       var ds = ptDates(p).filter(function (d) { return /^\d{4}-\d\d-\d\d$/.test(d); });
-      if (!ds.length) { undated++; (out.und = out.und || []).push({ k: 'p:' + p.id, n: p.n, h: p.h }); return; }
+      if (!ds.length) { undated++; (out.und = out.und || []).push({ k: 'p:' + p.id, keys: ['p:' + p.id], n: p.n, h: p.h }); return; }
       out.push({ k: 'p:' + p.id, keys: ['p:' + p.id], n: p.n, h: p.h, ds: ds });
     });
     return { cims: out, undated: undated, und: out.und || [] };
@@ -3422,7 +3694,9 @@
   var WTAB = 'gen', WSORT = 'c', WALL = false;
   function isoD(d) { return /^\d{4}-\d\d-\d\d$/.test(d || ''); }
   // der = esdeveniment derivat (un cim pujat dins d'una sortida o ruta): compta a la llista de cims però no s'afegeix al total general
-  function whoEvents() {
+  var WEV = null; // durant un renderStats, els esdeveniments es calculen un sol cop
+  function whoEvents() { return WEV || withIncl(whoEventsCalc); }
+  function whoEventsCalc() {
     var E = [], seen = {};
     function add(who, d, t, n, k, m, der, pl, mt) { if (!who || !isoD(d)) return; splitPeople(who).forEach(function (p) { E.push({ p: p, d: d, t: t, n: n, k: k, m: m || '', der: !!der, pl: pl || '', mt: mt || 0 }); }); }
     function visitCat(p, v) { var t = String(v.t || '').toLowerCase(); if (p.g === 'Ferrades' || t === 'ferrata') return 'fer'; if (p.g === 'Alpinisme' || t === 'alpinisme') return 'alp'; return 'esc'; }
@@ -3654,7 +3928,7 @@
     var E = [];
     S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { if (/^\d{4}-\d\d-\d\d$/.test(v.d || '') && v.d >= r.a && v.d <= r.b) E.push({ v: v, p: p }); }); });
     if (!E.length) return '';
-    var days = {}, yrs = {}, ppl = {}, tip = {}, top = null, mTot = 0, lng = null;
+    var days = {}, yrs = {}, tip = {}, top = null, mTot = 0, lng = null;
     E.forEach(function (x) {
       var v = x.v, y = v.d.slice(0, 4), ok = !/retirada/i.test(v.e || '') && !/intent/i.test(v.v || '');
       days[v.d] = 1;
@@ -3664,12 +3938,9 @@
       var g = ok ? gradeVal(v.gr) : null;
       if (g) { if (!Y.g || g.v > Y.g.v) Y.g = { v: g.v, t: g.t, via: v.v, p: x.p.n }; if (!top || g.v > top.v) top = { v: g.v, t: g.t, via: v.v, p: x.p.n, d: v.d }; }
       if (v.t) tip[v.t] = (tip[v.t] || 0) + 1;
-      splitPeople(v.c).forEach(function (n) { ppl[n] = ppl[n] || {}; ppl[n][v.d] = 1; });
     });
     var nd = Object.keys(days).length;
     var yh = Object.keys(yrs).sort().reverse().map(function (y) { var Y = yrs[y]; return '<div class="lr cy"><span>' + y + '</span><small>' + Object.keys(Y.d).length + ' xorn. · ' + Y.n + ' vías' + (Y.m ? ' · ' + fmtM(Y.m) : '') + '</small><b>' + (Y.g ? esc(Y.g.t) : '—') + '</b></div>'; }).join('');
-    var ph = Object.keys(ppl).map(function (n) { return [n, Object.keys(ppl[n]).length]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8)
-      .map(function (x) { return '<div class="lr">' + esc(x[0]) + '<b>' + x[1] + '</b></div>'; }).join('');
     var th = Object.keys(tip).sort(function (a, b) { return tip[b] - tip[a]; }).map(function (k) { return '<div class="lr">' + esc(k) + '<b>' + tip[k] + '</b></div>'; }).join('');
     return '<div class="st-sec">Escalada, alpinismo e vías ferratas</div>' +
       '<div class="st-kp"><div class="card"><div class="v">' + nd + '</div><div class="l">xornadas</div></div><div class="card"><div class="v">' + E.length + '</div><div class="l">vías / actividades</div></div>' +
@@ -3681,20 +3952,25 @@
       (Object.keys(yrs).length > 1 ? '<div class="card st-list"><div class="st-h2">Por ano · grao máximo</div>' + yh + '</div>' : '') +
       (th ? '<div class="card st-list"><div class="st-h2">Por tipo</div>' + th + '</div>' : '');
   }
-  function renderStats() {
+  function renderStats() { withIncl(function () { try { WEV = whoEvents(); renderStatsBody(); } finally { WEV = null; } }); }
+  function renderStatsBody() {
     var el = $('#v-stats'); if (!el) return;
     var D = statCims(), cims = D.cims, cy = new Date().getFullYear(), yrs = {}; yrs[cy - 1] = 1;
     cims.forEach(function (c) { c.ds.forEach(function (d) { var y = +d.slice(0, 4); if (y < cy) yrs[y] = 1; }); });
     var ys = Object.keys(yrs).map(Number).sort(function (a, b) { return b - a; });
     var chips = [['m1', 'Último mes'], ['m3', '3 meses'], ['ytd', 'Este ano'], ['all', 'Todo'], ['custom', 'Personalizado']];
     if (!chips.some(function (c) { return c[0] === STP; }) && !(/^y\d{4}$/.test(STP) && ys.indexOf(+STP.slice(1)) >= 0)) STP = 'ytd';
-    var r = statPeriod(STP), cnt = statCount(cims, r.a, r.b), bk = statBuckets(cims, r), mx = Math.max.apply(null, bk.map(function (b) { return b.n; })) || 1;
+    var r = statPeriod(STP), cnt = statCount(cims, r.a, r.b), bk = statBuckets(cims, r);
+    if ((STL === 'f' && !lsOn('feec')) || (STL === 'u' && !lsOn('uiaa') && !lsOn('cat'))) STL = '';
+    var ofL = function (L, l) { return l ? L.filter(function (c) { return c.keys.some(function (k) { return k[0] === l; }); }) : L; };
+    var hc = ofL(cims, STL), hcnt = statCount(hc, r.a, r.b), hbk = STL ? bk.map(function (b) { return Object.assign({}, b, { n: statCount(hc, b.a, b.b).n }); }) : bk;
+    var mx = Math.max.apply(null, hbk.map(function (b) { return b.n; })) || 1;
     var cmp = '';
-    if (r.pa) { var pv = statCount(cims, r.pa, r.pb).n, df = cnt.n - pv; if (pv || cnt.n) cmp = (df > 0 ? '+' : df < 0 ? '−' : '') + Math.abs(df) + ' vs ' + r.vs; }
+    if (r.pa) { var pv = statCount(hc, r.pa, r.pb).n, df = hcnt.n - pv; if (pv || hcnt.n) cmp = (df > 0 ? '+' : df < 0 ? '−' : '') + Math.abs(df) + ' vs ' + r.vs; }
     else if (bk.length) cmp = 'desde ' + bk[0].l;
     var many = bk.length > 8 && r.kind !== 'cu';
-    var chart = '<div class="st-chart">' + bk.map(function (b) {
-      return '<div><b>' + (b.n || '') + '</b><i class="' + (b.n ? '' : 'z') + '" style="height:' + Math.max(3, b.n / mx * 78) + '%"></i><span>' + esc(many && b.l.length === 4 ? "'" + b.l.slice(2) : b.l) + '</span></div>';
+    var chart = '<div class="st-chart">' + hbk.map(function (b, bi) {
+      return '<div><b>' + (b.n || '') + '</b><i class="' + (b.n ? '' : 'z') + '" style="height:' + Math.max(3, b.n / mx * 78) + '%"></i><span>' + ((hbk.length - 1 - bi) % Math.ceil(hbk.length / 13) ? '&nbsp;' : esc(many && b.l.length === 4 ? "'" + b.l.slice(2) : b.l)) + '</span></div>';
     }).join('') + '</div>';
     // per llista
     var CATREF = {}; CAT_VIG.forEach(function (c) { CATREF['u:' + c.ref] = 1; });
@@ -3748,12 +4024,18 @@
     var atH = atIn.length ? '<div class="card st-list st-top"><div class="st-h2">Intentos sen chegar ao cume</div>' + atIn.slice(0, 40).map(function (x) {
       return '<div class="lr at-r" data-tk="' + esc(x.k) + '"><span class="tn">' + esc(x.n) + '</span><small>' + fmtDate(x.d) + '</small>' + (x.m || x.c ? '<div class="at-c">' + esc(x.m || 'con ' + x.c) + '</div>' : '') + '</div>';
     }).join('') + '<button class="lnk-s at-more" data-attall="1">Ver a lista completa (' + (AT.list.length + AT.und) + ') ›</button></div>' : '';
+    // 100 Cims i 3000 pujats en el període; tocar-ne un = el gràfic de dalt només mostra aquests
+    var lcH = [['f', '100 Cims subidos', lsOn('feec')], ['u', '3000 subidos', lsOn('uiaa') || lsOn('cat')]].filter(function (x) { return x[2]; }).map(function (x) {
+      var c = ofL(cims, x[0]), q = statCount(c, r.a, r.b), on = STL === x[0];
+      return '<div class="card" data-stl="' + x[0] + '" role="button" style="cursor:pointer' + (on ? ';box-shadow:inset 0 0 0 2px var(--pine)' : '') + '"><div class="v">' + (r.kind === 'all' ? c.length + ofL(D.und, x[0]).length : q.n) + '</div><div class="l">' + x[1] + (r.kind === 'all' ? '' : '<br>(' + q.nous + (q.nous === 1 ? ' novo' : ' novos') + ')') + (on ? ' ✓' : ' ›') + '</div></div>';
+    }).join('');
     var h = '<button class="st-back" data-statsback="1">‹ Atrás</button><div class="st-pe">' + chips.slice(0, 3).map(function (c) { return '<button class="' + (c[0] === STP ? 'on' : '') + '" data-stp="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') +
       '<select class="st-yr' + (/^y\d{4}$/.test(STP) ? ' on' : '') + '" id="stYr" aria-label="Ano"><option value=""' + (/^y\d{4}$/.test(STP) ? '' : ' selected') + ' disabled>Ano ▾</option>' + ys.map(function (y) { return '<option value="y' + y + '"' + (STP === 'y' + y ? ' selected' : '') + '>' + y + (y === cy - 1 ? ' (pasado)' : '') + '</option>'; }).join('') + '</select>' +
       chips.slice(3).map(function (c) { return '<button class="' + (c[0] === STP ? 'on' : '') + '" data-stp="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
       (STP === 'custom' ? '<div class="st-cu"><label>Desde<input type="date" id="stA" value="' + esc(r.a) + '"></label><label>Ata<input type="date" id="stB" value="' + esc(r.b) + '"></label></div>' : '') +
-      '<div class="card st-hero"><div class="st-lab">' + esc(r.lab) + '</div><div class="st-row"><span class="st-big">' + (r.kind === 'all' ? cims.length + D.undated : cnt.n) + '</span><span class="st-u">cumes</span>' + (cmp ? '<span class="st-cmp">' + esc(cmp) + '</span>' : '') + '</div>' +
-      (cnt.n || bk.some(function (b) { return b.n; }) ? chart : '<div class="empty" style="padding:22px 6px 6px">Ningún cume con data neste período.</div>') + '</div>' +
+      '<div class="card st-hero"><div class="st-lab">' + esc(r.lab) + (STL === 'f' ? ' · 100 Cims' : STL === 'u' ? ' · 3000' : '') + '</div><div class="st-row"><span class="st-big">' + (r.kind === 'all' ? hc.length + ofL(D.und, STL).length : hcnt.n) + '</span><span class="st-u">cumes</span>' + (cmp ? '<span class="st-cmp">' + esc(cmp) + '</span>' : '') + '</div>' +
+      (hcnt.n || hbk.some(function (b) { return b.n; }) ? chart : '<div class="empty" style="padding:22px 6px 6px">Ningún cume con data neste período.</div>') + '</div>' +
+      (lcH ? '<div class="st-kp">' + lcH + '</div>' : '') +
       '<div class="st-kp">' + kp.map(function (x) { var at = /^intents/.test(x[1]) && (AT.list.length + AT.und); return '<div class="card"' + (at ? ' data-attall="1" style="cursor:pointer"' : '') + '><div class="v">' + x[0] + '</div><div class="l">' + x[1] + (at ? ' ›' : '') + '</div></div>'; }).join('') + '</div>' +
       (lrows ? '<div class="card st-list"><div class="st-h2">Por lista</div>' + lrows + '</div>' : '') +
       whoH + topH + altH + atH +
@@ -3765,7 +4047,7 @@
     if (t.id === 'stYr' && t.value) { STP = t.value; renderStats(); }
     else if (t.id === 'stA' || t.id === 'stB') { var a = $('#stA').value, b = $('#stB').value; if (a && b) { STC = { a: a, b: b }; renderStats(); } }
   });
-  $('#v-stats').addEventListener('click', function (e) { var mg = e.target.closest('[data-mtg]'); if (mg) { MTG = mg.dataset.mtg; var bx = $('#mtgBox'); if (bx) { bx.innerHTML = mtgInner(statPeriod(STP)); mtgAfter(); } return; } var ma = e.target.closest('[data-mall]'); if (ma) { MALL = !MALL; var mb = $('#mpplBox'); if (mb) mb.innerHTML = mpplInner(statPeriod(STP)); return; } if (e.target.closest('[data-attall]')) { attAllOpen(); return; } var wt = e.target.closest('[data-wtab],[data-wsort],[data-wall]'); if (wt) { if (wt.dataset.wtab) WTAB = wt.dataset.wtab; else if (wt.dataset.wall) WALL = !WALL; else WSORT = wt.dataset.wsort; var wb = $('#whoBox'); if (wb) wb.innerHTML = whoCard(statPeriod(STP)); return; } var wh = e.target.closest('[data-who]'); if (wh) { whoOpen(wh.dataset.who); return; } var d = e.target.closest('[data-tk]'); if (!d) return; var tk = d.dataset.tk; if (tk.slice(0, 2) === 'p:') { var pp = S.points.filter(function (x) { return x.id === tk.slice(2); })[0]; if (pp) openPoint(pp); return; } var it = itemByKey(tk); if (it) openItem(it); });
+  $('#v-stats').addEventListener('click', function (e) { var mg = e.target.closest('[data-mtg]'); if (mg) { MTG = mg.dataset.mtg; var bx = $('#mtgBox'); if (bx) { bx.innerHTML = mtgInner(statPeriod(STP)); mtgAfter(); } return; } var ma = e.target.closest('[data-mall]'); if (ma) { MALL = !MALL; var mb = $('#mpplBox'); if (mb) mb.innerHTML = mpplInner(statPeriod(STP)); return; } var sl = e.target.closest('[data-stl]'); if (sl) { STL = STL === sl.dataset.stl ? '' : sl.dataset.stl; renderStats(); return; } if (e.target.closest('[data-attall]')) { attAllOpen(); return; } var wt = e.target.closest('[data-wtab],[data-wsort],[data-wall]'); if (wt) { if (wt.dataset.wtab) WTAB = wt.dataset.wtab; else if (wt.dataset.wall) WALL = !WALL; else WSORT = wt.dataset.wsort; var wb = $('#whoBox'); if (wb) wb.innerHTML = whoCard(statPeriod(STP)); return; } var wh = e.target.closest('[data-who]'); if (wh) { whoOpen(wh.dataset.who); return; } var d = e.target.closest('[data-tk]'); if (!d) return; var tk = d.dataset.tk; if (tk.slice(0, 2) === 'p:') { var pp = S.points.filter(function (x) { return x.id === tk.slice(2); })[0]; if (pp) openPoint(pp); return; } var it = itemByKey(tk); if (it) openItem(it); });
 
   // ---------- importar tracks ----------
   function simplify(pts, minM) {
@@ -3841,7 +4123,7 @@
   // només es dibuixa la pantalla visible; les altres es marquen «brutes» i es dibuixen quan s'hi entra
   var RENDER = { resum: function () { renderResum(); }, llistes: function () { renderSeg(); renderFilters(); renderList(); }, mapa: function () { drawMap(); }, fites: function () { renderFites(); }, punts: function () { renderPoints(); }, stats: function () { renderStats(); }, diari: function () { renderDiari(); } };
   var DIRTY = {};
-  function flushView(v) { if (DIRTY[v]) { DIRTY[v] = false; if (RENDER[v]) RENDER[v](); } }
+  function flushView(v) { if (DIRTY[v]) { DIRTY[v] = false; if (RENDER[v]) withIncl(RENDER[v]); } }
   function refreshAll() {
     Object.keys(RENDER).forEach(function (k) { DIRTY[k] = true; });
     flushView(view);
@@ -3872,7 +4154,9 @@
       return;
     }
     if (e.target.closest('.chk')) {
-      var was = isDone(it.key);
+      var was = isDone(it.key), nhv = was ? holdVs(it.key, 'cm') : 0;
+      if (nhv && !confirm('Desmarcar «' + it.name + '»? Borraranse tamén ' + nVies(nhv) + '.')) return;
+      if (nhv) holdDrop(it.key);
       if (was) delete S.done[it.key]; else S.done[it.key] = { d: today() };
       save();
       li.classList.toggle('done', !was); li.classList.remove('want'); var cb = $('.chk', li); if (cb) cb.textContent = '✓'; var wb = $('.wnt', li); if (wb) wb.remove();
@@ -3936,7 +4220,7 @@
       catSheet('Mover ' + ks0.length + ' elemento' + (ks0.length === 1 ? '' : 's'), null, hasR, function (g) {
         var np = 0, nr = 0;
         ks0.forEach(function (k) {
-          if (k[0] === 'p') { if (g === 'Rutes') return; var p = S.points.filter(function (x) { return x.id === k.slice(2); })[0]; if (p) { p.g = g; np++; } }
+          if (k[0] === 'p') { if (g === 'Rutes') return; var p = S.points.filter(function (x) { return x.id === k.slice(2); })[0]; if (p && !noMove(p, g)) { p.g = g; np++; } }
           else { var r = S.routes[+k.slice(2)]; if (r) { if (g === 'Rutes') delete r.g; else r.g = g; nr++; } }
         });
         SEL = null; save(); refreshAll(); renderPoints(); closeSheet();
@@ -4038,8 +4322,19 @@
 
   function ptOwn(p) { var a = (p.ds || []).slice(); if (p.d && a.indexOf(p.d) < 0) a.push(p.d); return a.filter(Boolean).sort(); }
   // sortides d'altres punts on aquest punt és un dels cims (clau 'p:id' a v.cm)
+  // (mentre es dibuixa una pantalla sencera es fa servir un índex, en lloc de recórrer totes les sortides per a cada punt)
+  var INC = null;
+  function withIncl(fn) {
+    if (INC) return fn();
+    INC = {};
+    try {
+      S.points.forEach(function (q) { (q.vs || []).forEach(function (v) { (v.cm || []).forEach(function (k, i) { if (k.slice(0, 2) === 'p:' && v.cm.indexOf(k) === i) (INC[k] = INC[k] || []).push({ p: q, v: v }); }); }); });
+      return fn();
+    } finally { INC = null; }
+  }
   function ptIncl(p) {
     var out = [], key = 'p:' + p.id;
+    if (INC) return (INC[key] || []).filter(function (x) { return x.p !== p; });
     S.points.forEach(function (q) { if (q !== p) (q.vs || []).forEach(function (v) { if (v.cm && v.cm.indexOf(key) >= 0) out.push({ p: q, v: v }); }); });
     return out;
   }
@@ -4131,7 +4426,7 @@
     });
   }
   function dropLabels() { if (S.m76) return; S.m76 = 1; S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { delete v.e; }); }); }
-  S = load(); syncTwins(); visitBackfill(); ckBackfill(); orphanDates(); dropLabels(); S.points.forEach(function (p) { if (climbGroup(p)) ckCoords(p); });
+  S = load(); syncTwins(); visitBackfill(); ckBackfill(); orphanDates(); dropLabels(); holdBoot(); S.points.forEach(function (p) { if (climbGroup(p)) ckCoords(p); });
   save(); flushSave();
   setTopFor(view);
   // «Companys» / «Què va passar» d'una data que ja no existeix al punt (p. ex. data canviada abans de la v0.109): no es veuen ni es poden editar; s'esborren
