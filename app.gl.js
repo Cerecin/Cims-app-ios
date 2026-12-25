@@ -589,9 +589,9 @@
   }
   // botons de les vies d'un dia dins la fitxa del cim (tocar-ne una = editar-la)
   function holdRows(p, d, f) {
-    return (p.vs || []).filter(function (v) { return isoS(v.d) === d && v[f] && v[f].length; }).map(function (v) {
-      return '<button class="asc-via" data-act="hved" data-vid="' + esc(v.id) + '">↳ ' + esc([v.v || (p.g === 'Escalades' ? 'Escalada' : p.g === 'Ferrades' ? 'Vía ferrata' : 'Alpinismo'), v.gr, v.m ? v.m + ' m' : ''].filter(Boolean).join(' · ')) + ' <small>Editar ›</small></button>' + (v.nt ? '<div class="an-view an-ro"><span class="an-t">' + esc(v.nt) + '</span></div>' : '');
-    }).join('') + (d && f === 'cm' && p.g === 'Escalades' ? '<button class="lnk-s" data-act="hvadd" data-k="' + esc(p.hk) + '" data-pid="' + esc(p.id) + '" data-d="' + d + '">＋ Outra vía deste día</button>' : '');
+    return (p.vs || []).filter(function (v) { return (isoS(d) ? v.d === d : !isoS(v.d) && (!d || v.d === d)) && v[f] && v[f].length; }).map(function (v) {
+      return '<button class="asc-via" data-act="hved" data-vid="' + esc(v.id) + '">↳ ' + esc([v.v || (p.g === 'Escalades' ? 'Escalada' : p.g === 'Ferrades' ? 'Vía ferrata' : 'Alpinismo'), v.gr, v.m ? v.m + ' m' : ''].filter(Boolean).join(' · ')) + ' <small>Editar ›</small></button>' + (v.nt ? '<div class="an-view an-ro"><span class="an-t">' + esc(v.nt) + '</span></div>' : '') + (v.fi || []).map(function (x) { return '<div class="vs-f">★ ' + esc(x) + '</div>'; }).join('');
+    }).join('') + (isoS(d) && f === 'cm' && p.g === 'Escalades' ? '<button class="lnk-s" data-act="hvadd" data-k="' + esc(p.hk) + '" data-pid="' + esc(p.id) + '" data-d="' + d + '">＋ Outra vía deste día</button>' : '');
   }
   $('#sheet').addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || !/^(hved|hvadd|ascnew|attnew)$/.test(b.dataset.act)) return;
@@ -605,13 +605,30 @@
     var o = {}, add = function (c) { splitPeople(c).forEach(function (x) { o[x] = (o[x] || 0) + 1; }); };
     S.points.forEach(function (p) { (p.vs || []).forEach(function (v) { add(v.c); }); Object.keys(p.aw || {}).forEach(function (d) { add(p.aw[d]); }); });
     Object.keys(S.done).forEach(function (k) { ascList(S.done[k]).forEach(function (x) { add(x.w); }); });
-    return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, n);
+    var hid = S.pplx || [];
+    return Object.keys(o).filter(function (x) { return hid.indexOf(x) < 0; }).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, n);
   }
   function pplField(id, val) { return '<div class="field"><label>Compañeiros</label><input id="' + id + '" value="' + esc(val || '') + '" placeholder="Separados por comas"><div class="vsug" id="' + id + 'P" style="margin-top:8px"></div></div>'; }
   function pplBind(id) {
-    var inp = $('#' + id), box = $('#' + id + 'P'), top = pplTop(8);
-    function draw() { var cur = splitPeople(inp.value); box.innerHTML = top.map(function (n) { var on = cur.indexOf(n) >= 0; return '<button type="button" class="vchip add' + (on ? ' on' : '') + '" data-ppl="' + esc(n) + '">' + esc(n) + '</button>'; }).join(''); }
-    box.addEventListener('click', function (e) { var b = e.target.closest('[data-ppl]'); if (!b) return; e.stopPropagation(); var cur = splitPeople(inp.value), i = cur.indexOf(b.dataset.ppl); if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.ppl); inp.value = cur.join(', '); draw(); });
+    var inp = $('#' + id), box = $('#' + id + 'P'), top = pplTop(8), edit = false;
+    function draw() {
+      if (edit) {
+        box.innerHTML = '<small style="flex-basis:100%;color:var(--mute)">Toca un nome para quitalo das propostas. Non se borra de ningunha saída.</small>' + top.map(function (n) { return '<button type="button" class="vchip add" data-pplx="' + esc(n) + '">' + esc(n) + ' ×</button>'; }).join('') +
+          (S.pplx || []).map(function (n) { return '<button type="button" class="vchip add" style="opacity:.55" data-pplr="' + esc(n) + '">＋ ' + esc(n) + '</button>'; }).join('') + '<button type="button" class="lnk-s" data-pple="1">Feito</button>';
+        return;
+      }
+      var cur = splitPeople(inp.value); box.innerHTML = top.map(function (n) { var on = cur.indexOf(n) >= 0; return '<button type="button" class="vchip add' + (on ? ' on' : '') + '" data-ppl="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '<button type="button" class="lnk-s" data-pple="1">Editar</button>';
+    }
+    box.addEventListener('click', function (e) {
+      var x = e.target.closest('[data-pple],[data-pplx],[data-pplr]');
+      if (x) {
+        e.stopPropagation();
+        if (x.dataset.pple) edit = !edit;
+        else if (x.dataset.pplx) { S.pplx = (S.pplx || []).concat([x.dataset.pplx]); save(); }
+        else { S.pplx = S.pplx.filter(function (n) { return n !== x.dataset.pplr; }); if (!S.pplx.length) delete S.pplx; save(); }
+        top = pplTop(8); draw(); return;
+      }
+      var b = e.target.closest('[data-ppl]'); if (!b) return; e.stopPropagation(); var cur = splitPeople(inp.value), i = cur.indexOf(b.dataset.ppl); if (i >= 0) cur.splice(i, 1); else cur.push(b.dataset.ppl); inp.value = cur.join(', '); draw(); });
     inp.addEventListener('input', draw); draw();
   }
   // «Nova ascensió» d'un cim (de llista o propi): com, quan, amb qui, i si és una via, les seves dades
@@ -624,7 +641,7 @@
     openSheet('<h3>' + (ed ? 'Editar ascensión' : at ? 'Novo intento' : 'Nova ascensión') + '</h3><div class="sub">' + esc(nameOfKey(k)) + '</div>' +
       '<div class="field"><label>Como subiches</label>' + chips('way', ed ? WAYS.slice(1) : WAYS, way) + '</div>' +
       '<div class="field"><label>Resultado</label>' + chips('res', [['ok', 'Chegamos arriba'], ['at', 'Foi un intento']], at ? 'at' : 'ok') + '</div>' +
-      '<div class="field"><label>Data</label><input id="aD" type="date" value="' + esc(isoS(v.d)) + '"></div>' +
+      '<div class="field"><label>Data</label><input id="aD" type="' + (v.d && !isoS(v.d) ? 'text' : 'date') + '" value="' + esc(v.d || '') + '"></div>' +
       '<div id="aVia"><div class="field"><label id="aVl"></label><input id="aV" value="' + esc(v.v || '') + '"></div>' +
       '<div class="two"><div class="field"><label>Grao</label><input id="aG" value="' + esc(v.gr || '') + '"></div>' +
       '<div class="field" id="aTw"><label>Tipo</label><select id="aT">' + (v.t && ESC_T.indexOf(v.t) < 0 && way === 'esc' ? ESC_T.concat([v.t]) : ESC_T).map(function (t) { return '<option' + (t === v.t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
@@ -679,6 +696,55 @@
       holdLink(p);
       if (a === 'more') { save(); refreshAll(); checkMedals(false); ascForm(k, { pre: { w: way, d: d, c: c, t: r.t, at: at } }); toast('Vía gardada: agora a seguinte'); $('#aV').focus(); return; }
       done(ed ? 'Vía gardada' : at ? 'Intento engadido' : 'Ascensión engadida');
+    };
+  }
+  // ---- punts d'escalada antics «marcats com a cim» → cims amb les seves vies (cadascú els revisa i els converteix a la seva app)
+  function cvList() { return S.points.filter(function (p) { return climbGroup(p) && !p.hk && !p.tp && !p.nc && (p.cc || p.ci) && !(p.ck && p.ck.length) && !(p.vs || []).some(function (v) { return v.cm && v.cm.length; }); }); }
+  // el cim de llista que és el mateix lloc: a prop i amb el mateix nom
+  function cvTarget(p) { var k = listCimAt(p); return k && twinKeys(k).some(function (x) { return norm(nameOfKey(x)) === norm(p.n); }) ? attKey(k) : null; }
+  function cvWall(p) { return /\b(paret|sector)\b/.test(norm(p.n)); }
+  function cvOne(p) {
+    var self = 'p:' + p.id, k = cvTarget(p) || self, own = k === self, g = p.g, V = p.vs || [], att = attGet(self).slice();
+    var vd = {}; V.forEach(function (v) { vd[v.d] = 1; });
+    var loose = ptOwn(p).filter(function (d) { return !vd[d]; });
+    if (own) { p.g = 'Cims'; p.tp = 'cim'; p.cl = 1; ptSetDates(p, loose); }
+    delete p.vs; delete p.cc; delete p.ci;
+    var h = V.length && holdFor(k, g), ids = {};
+    V.forEach(function (v) {
+      v.id = v.id || uid(); ids[v.id] = 1;
+      var at = v.at && v.at.indexOf(self) >= 0, rest = (v.at || []).filter(function (x) { return x !== self; });
+      delete v.cm; delete v.at; v[at ? 'at' : 'cm'] = [attKey(k)]; if (!at && rest.length) v.at = rest;
+      h.vs.push(v);
+    });
+    att.forEach(function (x) { if (x.vid && ids[x.vid]) x.pid = h.id; });
+    if (own) { if (att.length) attPut(self, att); }
+    else {
+      if (att.length) { attPut(self, []); attPut(k, attGet(k).concat(att)); }
+      loose.forEach(function (d) { if (isoS(d)) addAscent(k, { d: d, s: 'm', w: (p.aw || {})[d], c: (p.ac || {})[d] }); });
+      if (p.nt) { S.done[k] = S.done[k] || { d: '', a: [{ d: '', s: 'm' }] }; if ((S.done[k].nt || '').indexOf(p.nt) < 0) S.done[k].nt = [S.done[k].nt, p.nt].filter(Boolean).join('\n'); }
+      S.points.forEach(function (q) { (q.vs || []).forEach(function (v) { ['cm', 'at'].forEach(function (f) { if (v[f]) v[f] = v[f].map(function (x) { return x === self ? k : x; }); }); }); });
+      S.points = S.points.filter(function (q) { return q !== p; });
+    }
+    if (h) holdLink(h);
+  }
+  function cvSheet() {
+    var L = cvList().sort(function (a, b) { return norm(a.n) < norm(b.n) ? -1 : 1; }), off = {};
+    L.forEach(function (p) { if (cvWall(p)) off[p.id] = 1; });
+    openSheet('<h3>Pasar a cumes</h3><div class="sub">Puntos de escalada que tiñas marcados como cume. Cada un pasa a ser un cume, coas súas vías como ascensións. Desmarca os que sexan paredes. Antes faise unha copia automática.</div>' +
+      '<div class="cat-l">' + L.map(function (p) {
+        var n = (p.vs || []).length, t = cvTarget(p), m = [n ? nVies(n) : 'sen vías', zoneName(p.z), t ? 'xúntase co das túas listas' : '', off[p.id] ? 'parece unha parede' : '', p.ci ? 'intent' : ''].filter(Boolean).join(' · ');
+        return '<label class="trk-row"><input type="checkbox" data-cv="' + esc(p.id) + '"' + (off[p.id] ? '' : ' checked') + '><span class="body"><span class="nm">' + esc(p.n) + '</span><span class="meta">' + esc(m) + '</span></span></label>';
+      }).join('') + '</div><div class="btns"><button class="btn pri" data-a="go"></button><button class="btn" data-a="no">Agora non</button></div>');
+    var sh = $('#sheet'), cnt = function () { var n = $$('#sheet [data-cv]:checked').length, b = $('#sheet [data-a=go]'); b.textContent = 'Pasar a cumes (' + n + ')'; b.disabled = !n; };
+    cnt(); sh.onchange = cnt;
+    sh.onclick = function (e) {
+      var b = e.target.closest('[data-a]'); if (!b) return;
+      sh.onchange = null;
+      if (b.dataset.a === 'no') { closeSheet(); return; }
+      var on = {}, n = 0; $$('#sheet [data-cv]:checked').forEach(function (c) { on[c.dataset.cv] = 1; });
+      autoBkSave(true);
+      L.forEach(function (p) { if (on[p.id]) { cvOne(p); n++; } else p.nc = 1; });
+      save(); refreshAll(); checkMedals(false); closeSheet(); toast(n + ' pasados a cumes');
     };
   }
   // cim de les llistes actives que ja és en aquest lloc (o sostre amb el mateix nom)
@@ -1813,8 +1879,8 @@
     var gs = Object.keys(by).sort(function (x, y) { var a = PG_ORDER.indexOf(x), b = PG_ORDER.indexOf(y); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b) || (x < y ? -1 : 1); });
     var nP = gs.reduce(function (t, g) { return t + by[g].length + (rby[g] || []).length; }, 0);
     $('#pfilters').innerHTML = '';
-    $('#pCount').innerHTML = (q ? nP + ' puntos e ' + routes.length + ' rutas atopadas' : vis.length + ' puntos · ' + S.routes.length + ' rutas') +
-      (q ? '' : ' <button class="pg-all" data-pall="' + (gs.concat(['Rutes']).every(function (g) { return O[g]; }) ? '0">Pregar todo' : '1">Despregar todo') + '</button><button class="pg-all" data-pgrp="1">Grupos</button>') +
+    $('#pCount').innerHTML = (q ? nP + ' puntos e ' + routes.length + ' rutas atopadas' : vis.filter(function (p) { return !(p.hk && p.hk[0] === 'p'); }).length + ' puntos · ' + S.routes.length + ' rutas') +
+      (q ? '' : ' <button class="pg-all" data-pall="' + (gs.concat(['Rutes']).every(function (g) { return O[g]; }) ? '0">Pregar todo' : '1">Despregar todo') + '</button><button class="pg-all" data-pgrp="1">Grupos</button>' + (cvList().length ? '<button class="pg-all" data-pcv="1">Pasar a cumes (' + cvList().length + ')</button>' : '')) +
       (hidden && !q ? '<br><small>' + hidden + ' puntos que xa son cumes das túas listas non aparecen aquí.</small>' : '');
     function sec(g, n, sub, rowsFn) {
       var open = q ? true : !!O[g];
@@ -2128,7 +2194,7 @@
     var AT = attGet('p:' + p.id), rows = [];
     D.forEach(function (d, i) { rows.push({ d: /^\d{4}-\d\d-\d\d$/.test(d) ? d : '', k: 0, html: (function (d, i) {
       var lv = iv[d];
-      if (lv && lv.p.hk) return '<div class="asc-w"><div class="asc"><span class="asc-n">' + (i + 1) + '</span><input type="date" data-pdi="' + i + '" value="' + esc(d) + '" disabled title="A data vén da vía"></div>' + holdsOf('p:' + p.id).map(function (h) { return holdRows(h, d, 'cm'); }).join('') +
+      if (lv && lv.p.hk) return '<div class="asc-w"><div class="asc"><span class="asc-n">' + (i + 1) + '</span>' + (isoS(d) ? '<input type="date" data-pdi="' + i + '" value="' + esc(d) + '" disabled title="A data vén da vía">' : '<span class="pasc-d">' + esc(d) + '</span>') + '</div>' + holdsOf('p:' + p.id).map(function (h) { return holdRows(h, d, 'cm'); }).join('') +
         '<small class="att-l">Compañeiros</small><div class="asc-note" data-pni="' + i + '" data-pf="w">' + pNoteView((p.aw || {})[d] || lv.v.c || '', i, 'w', !(p.aw || {})[d] && lv.v.c) + '</div>' +
         (ac[d] ? '<small class="att-l">Que pasou</small><div class="asc-note" data-pni="' + i + '" data-pf="c">' + pNoteView(ac[d], i, 'c') + '</div>' : '') + '</div>';
       return '<div class="asc-w"><div class="asc"><span class="asc-n">' + (i + 1) + '</span>' +
@@ -2929,7 +2995,9 @@
   }
   window.__otaDone = function (json) {
     try { otaRes = JSON.parse(json); } catch (e) { otaRes = { state: 'error', msg: 'resposta non válida' }; }
-    if (otaRes.state === 'updated') toast('Hai unha versión nova da app (' + fmtVer(otaRes.v) + ')', 'Reiniciar', function () { NATIVE.otaRestart(); });
+    // «al dia» però amb una versió més nova que la que està oberta: ja és baixada i només falta reiniciar
+    if (otaRes.state === 'uptodate' && curVer && otaRes.v > curVer.v) otaRes.state = 'updated';
+    if (otaRes.state === 'updated') toast('Hai unha versión nova da app (' + fmtVer(otaRes.v) + ')', 'Reiniciar', function () { flushSave(); NATIVE.otaRestart(); });
     else if (otaManual && otaRes.state === 'uptodate') toast('A app xa está ao día');
     else if (otaManual && otaRes.state === 'error') toast('Non se puido comprobar: ' + (otaRes.msg || ''));
     if (sheetOpen && $('#otaSheet')) otaSheet();
@@ -3010,7 +3078,7 @@
         if (!/^[\w.-]+\/[\w.-]+$/.test(ota.repo)) { toast('Escribe o repositorio como usuario/nome'); return; }
         otaCheck(true);
       }
-      if (b.dataset.o === 'restart') NATIVE.otaRestart();
+      if (b.dataset.o === 'restart') { flushSave(); NATIVE.otaRestart(); }
       if (b.dataset.o === 'fotos') { phSync(true, true); setTimeout(otaSheet, 50); }
     };
   }
@@ -4179,6 +4247,7 @@
   $('#pfilters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; P.g = b.dataset.g; renderPoints(); });
   $('#pCount').addEventListener('click', function (e) {
     if (e.target.closest('[data-pgrp]')) { groupsSheet(); return; }
+    if (e.target.closest('[data-pcv]')) { cvSheet(); return; }
     var b = e.target.closest('[data-pall]'); if (!b) return;
     var o = {}; if (b.dataset.pall === '1') { $$('#plist .pg-h').forEach(function (h) { o[h.dataset.pg] = 1; }); S.points.forEach(function (p) { if (p.g === 'Escalades') o['z:' + (zoneName(p.z) || 'Sense zona')] = 1; }); } pgSetOpen(o); renderPoints();
   });
