@@ -1110,19 +1110,28 @@
     resumOrder().forEach(function (k) { if (SECS[k]) h += SECS[k]; });
     h += '<button class="btn rs-order" data-rsorder="1">⇅ Canviar l\'ordre del resum</button>';
     h += statsEntry();
-    // últims cims: cada cim un sol cop (la seva darrera ascensió); els bessons de dues llistes compten com un i surten amb el nom dels 100 Cims
-    var rec = [], lastBy = {};
+    // últims cims: una línia per cada dia que has pujat; els bessons de dues llistes compten com un i surten amb el nom dels 100 Cims
+    var rec = [], byC = {};
     Object.keys(S.done).forEach(function (k) {
       var tk = twinKeys(k); if (!tk.some(listOnFor)) return;
       var c = tk[0]; if (/^[a-z]:/.test(c) && nameOfKey(c) === c.slice(2)) return;
-      ascList(S.done[k]).forEach(function (x) { if (x.d && (!lastBy[c] || x.d > lastBy[c])) lastBy[c] = x.d; });
+      var e = byC[c] || (byC[c] = { d: {}, n: 0 }), L = ascList(S.done[k]);
+      e.n = Math.max(e.n, L.length);
+      L.forEach(function (x) { if (x.d) e.d[x.d] = 1; });
     });
-    Object.keys(lastBy).forEach(function (c) { rec.push([lastBy[c], c]); });
-    S.points.forEach(function (p) { if (officialPoint(p) || (climbGroup(p) && !isOwnCim(p))) return; var ds = ptDates(p); if (ds.length) rec.push([ds[ds.length - 1], 'p:' + p.id]); });
+    S.points.forEach(function (p) {
+      if (officialPoint(p) || (climbGroup(p) && !isOwnCim(p))) return;
+      var e = byC['p:' + p.id] = { d: {}, n: 0 };
+      ptDates(p).forEach(function (d) { if (d && !e.d[d]) { e.d[d] = 1; e.n++; } });
+    });
+    Object.keys(byC).forEach(function (c) {
+      // ×N: quantes vegades l'havies pujat en aquella data
+      Object.keys(byC[c].d).sort().reverse().forEach(function (d, i) { rec.push([d, c, byC[c].n - i]); });
+    });
     rec.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; });
     if (rec.length) {
       h += '<div class="card"><h2>Últims cims <button class="h-link" data-diari="1">Diari ›</button></h2><ul class="recent">' + rec.slice(0, 10).map(function (r) {
-        var na = r[1][0] !== 'p' ? twinKeys(r[1]).reduce(function (t, kk) { return Math.max(t, S.done[kk] ? ascList(S.done[kk]).length : 0); }, 0) : 0;
+        var na = r[2];
         return '<li data-rk="' + esc(r[1]) + '"><span>' + esc(nameOfKey(r[1])) + (na > 1 ? ' <small style="color:var(--mute)">×' + na + '</small>' : '') + '</span><span style="color:var(--mute)">' + fmtDate(r[0]) + '</span></li>';
       }).join('') + '</ul></div>';
     }

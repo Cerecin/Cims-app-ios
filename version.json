@@ -1,7 +1,7 @@
 {
- "v": 130,
- "name": "25/12/2026",
- "notes": "Cims Wrapped: pantalla de Montserrat i mapa d'Espanya per comunitats.",
+ "v": 131,
+ "name": "27/12/2026",
+ "notes": "A «Últims cims» surten totes les ascensions, encara que repeteixis cim.",
  "files": [
   {
    "p": "alps.js",
@@ -10,13 +10,13 @@
   },
   {
    "p": "app.gl.js",
-   "s": "70aaee9ac4d3bcb7d56b8ab70cfc056a18c2c5139ca50beac4705722245314fc",
-   "n": 426118
+   "s": "9ab5580370858ce214da6f23ff2936d7a422f662d69cbdea5961057c0ba53b16",
+   "n": 426242
   },
   {
    "p": "app.js",
-   "s": "8a4dbb4271a177acd02e804a90e55cfebea58c4287ac849e90fdbda222aad0c7",
-   "n": 424779
+   "s": "36128f3159b5e216ac219ef140a67c140b705ce1601c6efa0db36b5b99a27e9f",
+   "n": 424903
   },
   {
    "p": "comarques.js",
